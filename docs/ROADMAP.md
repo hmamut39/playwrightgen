@@ -3390,6 +3390,32 @@ January has that rate, and it costs nothing but attention. It is first because
 everything else is a guess about what a stranger meets, and this is a
 measurement of it.
 
+### 1b. Walk on 2026-11-29 (saucedemo.com, a page behind a sign-in)
+
+Fifteen days after the last one, against the weekly rule. Walked the home
+page, pressed its own button, and followed where it went, on a page that is
+not TodoMVC. The loop itself worked: it read the page, wrote the test, ran
+it, failed at "Remain on the sign-in page", fixed the locator from what the
+page really had, ran again, and reported "9 passed, 1 could not run here".
+
+Two faults, neither of which could fail a test.
+
+"Reading the page and writing the test… …" was on the screen. Three labels
+ended in an ellipsis and the component appends an animated one to whichever
+round is working, so every in-progress state doubled it.
+
+And the product made two different promises about one operation: the home
+page's "usually under a minute -- longer if the first run fails", and the
+generator's "usually 1-3 minutes", seen seconds apart by the same visitor.
+The range was the wrong one and nothing measured supports it -- complete
+loops of 20s, 21s, 34s and 47s on 2026-11-26, and a draft on screen at 26s
+today on a page that then needed a fix. A test now asserts the two files
+agree.
+
+**Next walk should start somewhere else:** the signed-in workspace. Every
+walk so far has been the free tools, and the first hour of somebody who makes
+an account is unwalked.
+
 ### 1a. First walk under the new rule (2026-11-14)
 
 Walked the surfaces a stranger meets without an account: the home page, Quick
