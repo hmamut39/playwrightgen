@@ -62,9 +62,58 @@ export function WorkspaceFrame({
           </div>
         </div>
         <WorkspaceLinks organizationSlug={organizationSlug} />
-        <div className="mt-5 hidden items-center justify-between border-t border-slate-800 pt-5 lg:fixed lg:bottom-7 lg:flex lg:w-60">
-          <span className="truncate pr-3 text-sm text-slate-300">{organizationName}</span>
-          <UserButton />
+        {/*
+          * Who you are signed in as, which is the one thing this corner is for.
+          *
+          * It printed the workspace name instead, beside your own avatar. So
+          * the workspace name was on the screen three times -- the switcher
+          * above, this line, and the page header -- and the question this
+          * slot exists to answer needed a click on the avatar to find out.
+          *
+          * That matters here more than on most products. Approval turns on
+          * identity: members write, leads approve, nobody approves their own
+          * work. Somebody evaluating with two accounts, which is the normal
+          * way to try a team product, could not tell which one they were
+          * looking at.
+          *
+          * Found on 2026-11-29 on the first walk of the signed-in workspace
+          * -- every earlier walk had been the free tools, which need no
+          * account, so nobody had ever looked at this corner as a new person.
+          */}
+        {/*
+          * `overflow-hidden` here is the guarantee, and it is on this element
+          * on purpose.
+          *
+          * Clerk's identifier span was measured at 293px inside a 240px
+          * sidebar while already carrying `min-width: 0`, `overflow: hidden`
+          * and `truncate` -- something in their own markup between this div
+          * and that span was sizing it to its content, and chasing which
+          * internal class that is means depending on markup they are free to
+          * change. Clipping at our own boundary cannot be broken by a Clerk
+          * release.
+          */}
+        <div className="mt-5 hidden items-center overflow-hidden border-t border-slate-800 pt-5 lg:fixed lg:bottom-7 lg:flex lg:w-60">
+          <UserButton
+            showName
+            appearance={{
+              elements: {
+                // Clerk draws dark text by default, which is invisible on this
+                // sidebar -- the same reason the switcher above is restyled.
+                /*
+                 * `min-w-0` is what makes the truncation work, and it is not
+                 * decoration. A flex item defaults to `min-width: auto`, so
+                 * it refuses to shrink below its content and `truncate` has
+                 * nothing to truncate within -- a long address then runs
+                 * straight out past the edge of the sidebar. Seen doing
+                 * exactly that in the screenshot taken a minute after this
+                 * line was first written.
+                 */
+                rootBox: "w-full! min-w-0!",
+                userButtonBox: "w-full! min-w-0! flex-row-reverse! justify-end! gap-3!",
+                userButtonOuterIdentifier: "min-w-0! block! truncate! text-sm! text-slate-300!",
+              },
+            }}
+          />
         </div>
       </aside>
       {/* Long addresses and code-like words wrap instead of widening the page on a phone. */}
