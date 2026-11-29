@@ -348,6 +348,54 @@ describe("project team and invitations", () => {
       return { organization, org, project };
     }
 
+    it("waits out Clerk not listing a membership it has just created", async () => {
+      /*
+       * The fault an automated walk of a brand-new account hit on
+       * 2026-11-29, and the owner hit by hand on 2026-11-22.
+       *
+       * The organization lookup above retries on a brief backoff, with a
+       * comment saying why: Clerk may not list a membership it created a
+       * moment ago. That reasoning was only ever applied to the organization.
+       * The membership got one attempt, taken at the instant Clerk is least
+       * likely to list it -- right after somebody creates their first
+       * workspace -- and a miss fell through to forbidden(), which a server
+       * component shows as "This page didn't load. If you just created your
+       * workspace, it may still be finishing setup. Trying again usually
+       * works."
+       *
+       * Pressing Try again did work, which is exactly why it survived: the
+       * apology was indistinguishable from a fix.
+       */
+      const { organization, org } = await orgWithProject();
+      const inviteeClerkId = unique("invitee");
+      let attempts = 0;
+
+      // The workspace only. A project role is a separate question, and asking
+      // it here would let that failure masquerade as this one.
+      const context = await requireWorkspaceContext(
+        {},
+        {
+          authenticate: async () => ({ userId: inviteeClerkId, orgId: organization.id }),
+          prisma,
+          // No real waiting; the point is that it asks more than once.
+          provisionRetryDelaysMs: [0, 0, 0],
+          provisionMembership: (input) => {
+            attempts += 1;
+            // Clerk does not know about it yet on the first ask.
+            if (attempts === 1) return Promise.resolve(false);
+            return provisionMembershipFromClerk({
+              ...input,
+              fetchMembership: async () =>
+                clerkMembershipData({ id: unique("mem"), userId: inviteeClerkId, organization }),
+            });
+          },
+        },
+      );
+
+      expect(attempts).toBeGreaterThan(1);
+      expect(context.organization.id).toBe(org.id);
+    });
+
     it("lets an invited person in on their first request, with their project role", async () => {
       const { organization, org, project } = await orgWithProject();
       const inviteeClerkId = unique("invitee");

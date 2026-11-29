@@ -1,69 +1,59 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
 !.yarn/patches
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-
-# testing
-/coverage
-/playwright-report/
-/test-results/
-/blob-report/
-/playwright/.clerk/
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
+!/evals/results/baseline.json
+!/evals/results/history.json
+# Browser profiles and screenshots from local walkthrough scripts. They are
+# Eval scores. A measurement from one model on one afternoon is not a fact
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# The contents rather than the directory, because git does not look inside an
+# What each case is expected to do: a decision somebody made and can argue
+# Which side each case came down on, run by run. CI uploads its scores as a
+# about the repository, and a file in version control invites reading it as one.
+# carries the absolute paths of whichever machine ran it.
+# committed is a series that disappears. Statuses only: no failure text, which
 # debug
+# dependencies
+# env files (can opt-in for committing if needed)
+# excluded directory and the one file below has to be kept.
+# generated Prisma client (schema and migrations remain tracked)
+# have no business being committed; one `git add -A` on 2026-10-12 proved it.
+# misc
+# next.js
+# production
+# testing
+# the thing it compares against is not in the repository.
+# typescript
+# vercel
+# with, not a measurement from one afternoon. The gate is worth nothing if
+# workflow artifact that expires after 90 days, so a series that is not
+# written beside the repository by Playwright's launchPersistentContext and
+*.pem
+*.tsbuildinfo
+.DS_Store
+.env*
+.pnp.*
+.pnpm-debug.log*
+.vercel
+.yarn/*
+/.next/
+/.pnp
+/blob-report/
+/build
+/coverage
+/evals/results/*
+/generated/prisma/
+/node_modules
+/out/
+/playwright-report/
+/playwright/.clerk/
+/scratchpad/
+/shots/
+/test-results/
+next-env.d.ts
 npm-debug.log*
+test-results/
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-# generated Prisma client (schema and migrations remain tracked)
-/generated/prisma/
-
-# Eval scores. A measurement from one model on one afternoon is not a fact
-# about the repository, and a file in version control invites reading it as one.
-# The contents rather than the directory, because git does not look inside an
-# excluded directory and the one file below has to be kept.
-/evals/results/*
-# What each case is expected to do: a decision somebody made and can argue
-# with, not a measurement from one afternoon. The gate is worth nothing if
-# the thing it compares against is not in the repository.
-!/evals/results/baseline.json
-# Which side each case came down on, run by run. CI uploads its scores as a
-# workflow artifact that expires after 90 days, so a series that is not
-# committed is a series that disappears. Statuses only: no failure text, which
-# carries the absolute paths of whichever machine ran it.
-!/evals/results/history.json
-
-# Browser profiles and screenshots from local walkthrough scripts. They are
-# written beside the repository by Playwright's launchPersistentContext and
-# have no business being committed; one `git add -A` on 2026-10-12 proved it.
-/shots/
-/scratchpad/

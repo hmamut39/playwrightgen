@@ -411,6 +411,40 @@ async function releaseSlugFromArchivedOrganization(
   });
 }
 
+/**
+ * A slug this organization can actually be stored under.
+ *
+ * `releaseSlugFromArchivedOrganization` above frees an address held by an
+ * archived workspace. It deliberately does not touch an active one -- and an
+ * active row whose Clerk organization no longer exists holds its address
+ * forever. Clerk will happily hand that same address to the next person who
+ * picks the name, because as far as Clerk is concerned it is free.
+ *
+ * What happened then was not a conflict message. The upsert violated
+ * `Organization_slug_key`, provisioning logged "workspace recovery failed",
+ * `requireWorkspaceContext` found no workspace, and the person who had just
+ * created it was shown "This page didn't load. Trying again usually works."
+ * Trying again never worked, because nothing about it was transient. Found on
+ * 2026-11-29 by an automated walk of a brand-new account.
+ *
+ * The incoming workspace is varied rather than the holder renamed. A
+ * collision means the holder is stale, but "probably stale" is not a reason
+ * to change the address of a workspace somebody may be using; a new workspace
+ * has no address anybody has seen yet, so varying it costs nothing.
+ */
+async function storableSlug(
+  transaction: Prisma.TransactionClient,
+  slug: string,
+  clerkOrganizationId: string,
+): Promise<string> {
+  const holder = await transaction.organization.findUnique({ where: { slug } });
+  if (!holder || holder.clerkOrganizationId === clerkOrganizationId) return slug;
+  // Derived from the Clerk id, so the same organization lands on the same
+  // address every time rather than collecting a new one on each sync.
+  const suffix = clerkOrganizationId.replace(/[^a-z0-9]/gi, "").slice(-6).toLowerCase();
+  return `${slug.slice(0, 50)}-${suffix}`;
+}
+
 async function syncOrganizationDeletedEvent(
   client: PrismaClient,
   event: NormalizedOrganizationDeletedEvent,
@@ -965,19 +999,24 @@ export async function reconcileClerkOrganizationSnapshot(input: {
       snapshot.organization.slug,
       snapshot.organization.id,
     );
+    const slug = await storableSlug(
+      transaction,
+      snapshot.organization.slug,
+      snapshot.organization.id,
+    );
     const organization = await transaction.organization.upsert({
       where: { clerkOrganizationId: snapshot.organization.id },
       create: {
         clerkOrganizationId: snapshot.organization.id,
         name: snapshot.organization.name,
-        slug: snapshot.organization.slug,
+        slug,
         status: "ACTIVE",
         clerkUpdatedAt: snapshot.organization.updatedAt,
         lastSyncedAt: now,
       },
       update: {
         name: snapshot.organization.name,
-        slug: snapshot.organization.slug,
+        slug,
         status: "ACTIVE",
         archivedAt: null,
         clerkUpdatedAt: snapshot.organization.updatedAt,

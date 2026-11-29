@@ -327,18 +327,39 @@ export async function requireWorkspaceContext(
   // membership is fetched from Clerk rather than refused. Only an absent row
   // is recovered: a membership that exists but was removed stays removed.
   if (!membership && (!user || user.status === "ACTIVE")) {
-    const recovered = await (
-      dependencies?.provisionMembership ?? provisionMembershipFromClerk
-    )({
-      clerkOrganizationId: authState.orgId,
-      clerkUserId: authState.userId,
-      prisma,
-    });
-    if (recovered) {
-      user = await prisma.user.findUnique({
-        where: { clerkUserId: authState.userId as string },
+    /*
+     * Retried on the same backoff as the organization above, and for the
+     * reason already written there: Clerk may not list a membership it
+     * created a moment ago.
+     *
+     * That reasoning was applied to one of the two lookups. The membership
+     * got a single attempt, taken at the moment Clerk is least likely to
+     * list it -- the instant after somebody creates their first workspace --
+     * and a miss fell through to forbidden(), which a server component
+     * surfaces as the generic "This page didn't load. If you just created
+     * your workspace, it may still be finishing setup. Trying again usually
+     * works."
+     *
+     * That sentence is an apology written where a fix belonged. The owner
+     * met it on 2026-11-22 and pressed Try again three times; the automated
+     * walk of a new account met it again on 2026-11-29, which is how the
+     * missing retry was found.
+     */
+    const provisionMembership = dependencies?.provisionMembership ?? provisionMembershipFromClerk;
+    for (const delay of dependencies?.provisionRetryDelaysMs ?? [0, 700, 1500]) {
+      if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+      const recovered = await provisionMembership({
+        clerkOrganizationId: authState.orgId,
+        clerkUserId: authState.userId,
+        prisma,
       });
-      membership = user ? await findMembership(user.id) : null;
+      if (recovered) {
+        user = await prisma.user.findUnique({
+          where: { clerkUserId: authState.userId as string },
+        });
+        membership = user ? await findMembership(user.id) : null;
+      }
+      if (membership) break;
     }
   }
 
