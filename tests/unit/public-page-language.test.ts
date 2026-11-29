@@ -111,6 +111,52 @@ describe("every public page speaks the product's design language", () => {
   });
 });
 
+describe("the product makes one promise about how long a run takes", () => {
+  /*
+   * The home page said "usually under a minute -- longer if the first run
+   * fails and it has to fix the test and try again". The generator's own
+   * progress panel, which a visitor sees seconds after pressing the button on
+   * that home page, said "usually 1-3 minutes". One operation, two promises,
+   * and at least one of them wrong.
+   *
+   * Found on 2026-11-29 by walking the product on production as a stranger
+   * and comparing the screen before the click with the screen after it.
+   *
+   * It was the range that was wrong. Complete loops measured on production:
+   * 20s and 21s on TodoMVC, 34s on a shop with 49 controls, 47s behind a
+   * sign-in, and a draft on screen at 26s for a sign-in page that then needed
+   * one automatic fix. Nothing measured has reached a minute.
+   */
+  const timingSources = [
+    { file: "app/page.tsx", read: () => source("page.tsx") },
+    {
+      file: "components/free-tools/prove-rounds.tsx",
+      read: () =>
+        readFileSync(join(process.cwd(), "components/free-tools/prove-rounds.tsx"), "utf8"),
+    },
+  ];
+
+  it.each(timingSources)("$file does not invent a range of minutes", ({ read }) => {
+    /*
+     * A range nobody measured is a guess wearing numbers. Comments are
+     * stripped first, because this file's own history is written in them and
+     * the string it is warning about appears there.
+     */
+    const code = read().replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+    expect(code).not.toMatch(/\d\s*(?:&ndash;|&mdash;|[–—-])\s*\d\s*minutes/);
+  });
+
+  it.each(timingSources)("$file promises under a minute, with the condition named", ({ read }) => {
+    const code = read().replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+    expect(code).toContain("under a minute");
+    // The caveat is the honest half: a run that needs a fix does take longer,
+    // and dropping it would make the promise wrong in the other direction.
+    expect(code).toMatch(/longer if/);
+  });
+});
+
 describe("long documents can be navigated and linked into", () => {
   /*
    * A reader arrives at terms or privacy with one question. Without anchors
