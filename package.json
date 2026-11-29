@@ -35,6 +35,7 @@
     "db:migrate:production": "node scripts/migrate-production.mjs",
     "feedback": "node scripts/read-feedback.mjs",
     "checks:rounds": "node scripts/read-live-rounds.mjs",
+    "csp:reports": "node --env-file-if-exists=.env.local scripts/read-csp-reports.mjs",
     "cost:free-tools": "node --conditions=react-server --import tsx scripts/free-tool-cost.ts",
     "audit:phone": "node scripts/audit-phone.mjs"
   },

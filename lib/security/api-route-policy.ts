@@ -95,6 +95,14 @@ export const API_ROUTE_SECURITY_POLICY = {
     boundary: "personal-token",
     requiredMarker: "authenticateEditorRequest",
   },
+  "csp-report/route.ts": {
+    boundary: "bounded-public",
+    // A browser posts a violation report without credentials, from pages a
+    // signed-out visitor is reading, so this cannot be authenticated. It is
+    // bounded instead: a size cap, a per-client ceiling a minute, a fixed
+    // number of distinct violations kept, and counts rather than a log.
+    requiredMarker: "recordCspViolations",
+  },
   "cron/live-checks/route.ts": {
     boundary: "scheduled-job",
     requiredMarker: "CRON_SECRET",

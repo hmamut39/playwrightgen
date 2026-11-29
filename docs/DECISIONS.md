@@ -850,3 +850,62 @@ owns history. Taking the current answer from the history was the error.
 Stating a weaker fact beats stating none: an unnamed approval is a poorer
 record than a named one and a far better one than a blank, because a reader
 counts a blank as "never approved" and is not wrong to.
+
+## 054 — The policy allows inline script, because the alternative costs every static page
+
+**Decision:** The Content-Security-Policy carries `'unsafe-inline'` in
+`script-src` and is not nonce-based. It ships report-only first, with a
+violation endpoint and `npm run csp:reports` to read what browsers send back,
+and `CSP_MODE=enforced` -- a build-time variable -- turns it on. Clerk's
+origins are decoded from the publishable key and read from the configured
+script URLs, never written into the policy. `form-action` names
+`https://github.com`.
+
+**Reason:** Three inline `<script>` blocks are on every page, measured by
+reading production's own HTML. One is the framework's chunk bootstrap, one
+creates `self.__next_f`, and the third is the flight payload -- which contains
+the rendered page, so its hash differs per page and per deployment. Hashes
+cannot cover it.
+
+The only precise alternative is a per-request nonce, and the framework's own
+guide is explicit about the price: every page becomes dynamically rendered, so
+static generation, CDN caching and partial prerendering all stop. Seventeen
+pages here are prerendered, and they are the marketing site and the free
+tools -- the pages a stranger meets, holding nothing worth protecting. Paying
+for all of them to harden them is the wrong trade, and the build confirms they
+stayed static.
+
+So the policy is honest about what it is. It does not stop injected inline
+script. It does stop a script loaded from any origin but this one and Clerk's,
+a rewritten `base-uri` -- which is how `'unsafe-inline'` alone becomes full
+script control -- a form retargeted elsewhere, framing by another site, and,
+through `connect-src`, script that does run reaching an address not on the
+list. /about says that in those words rather than claiming a CSP and stopping
+there.
+
+Clerk's own `clerkMiddleware({ contentSecurityPolicy })` was the obvious
+shortcut and was rejected: in its default mode its `script-src` includes
+`https:` and `http:`, which permits every script on the internet. It would
+have produced a header that reads like a policy and allows the thing a policy
+is for. Its `strict` mode removes them and is nonce-based, with the cost
+above.
+
+Report-only first is not caution for its own sake, and enforcing it locally is
+why. Twenty workspace pages and eleven public ones came back clean, and then
+using the product under enforcement found what loading it could not: the
+GitHub installation-ID form posts to this origin and the route answers with a
+redirect to github.com, which the browser checks against `form-action`. With
+`'self'` alone the submission was refused and the person was left on the page
+with no error at all. Report-only would never have shown it -- nothing is
+blocked, so the form worked and the report looked like noise. The same walk
+found that the connect button was a `<Link>` to an API route, so the framework
+prefetched it: signing a setup state and following an off-site redirect
+because somebody scrolled past a button.
+
+One violation remains and is explained rather than silenced: Zod calls
+`Function("")` inside a try/catch to decide whether it may JIT-compile
+validators, and falls back when that throws. Proved by running a real
+generation on an enforced build -- a draft came back with eval blocked. The
+store counts violations by kind rather than logging them, so a report that
+arrives on every page load from every visitor stays one row with a number
+beside it.

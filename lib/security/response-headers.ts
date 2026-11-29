@@ -13,12 +13,14 @@
  * full path of a workspace page -- organization, project and artifact ids --
  * to whatever a person clicked through to.
  *
- * There is no Content-Security-Policy. It is the one on this list that can
- * break sign-in or checkout for everybody at once, and it needs the script
- * sources of Clerk, Stripe and the platform enumerated and then kept correct.
- * It is worth doing properly rather than at the end of an afternoon, so the
- * posture on /about states plainly that there is none.
+ * A Content-Security-Policy was added on 2026-11-29, in report-only mode,
+ * from the measurement in `./content-security-policy.ts`. It is the one
+ * header here that can break sign-in for everybody at once, so it reports
+ * before it enforces and the posture on /about says which of the two it is
+ * currently doing.
  */
+
+import { cspResponseHeaders } from "./content-security-policy";
 
 export type ResponseHeader = { key: string; value: string };
 
@@ -46,12 +48,24 @@ export const SECURITY_HEADERS: ResponseHeader[] = [
   },
 ];
 
-/** Where they apply, in the shape Next's `headers()` returns. */
-export const SECURITY_HEADER_RULES = [
+/**
+ * Where they apply, in the shape Next's `headers()` returns.
+ *
+ * A function rather than a constant because the policy depends on the
+ * deployment: Clerk is served from a different origin in development than in
+ * production, and whether the policy is enforced or only reported is a
+ * deployment decision. Still one list -- the posture on /about and the
+ * configuration that makes it true are read from this, so a header cannot be
+ * removed without the sentence claiming it going too.
+ */
+export function securityHeaderRules(
+  source: Readonly<Record<string, string | undefined>> = process.env,
+) {
+  return [
   {
     // Everything except the framework's own paths.
     source: "/((?!_next/).*)",
-    headers: SECURITY_HEADERS,
+    headers: [...SECURITY_HEADERS, ...cspResponseHeaders(source)],
   },
   {
     /*
@@ -62,7 +76,8 @@ export const SECURITY_HEADER_RULES = [
     source: "/_next/static/:path*",
     headers: [{ key: "X-Content-Type-Options", value: "nosniff" }],
   },
-];
+  ];
+}
 
 /*
  * A note about the dev server, kept because it cost an hour and would cost it

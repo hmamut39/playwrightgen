@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-import { SECURITY_HEADER_RULES } from "./lib/security/response-headers";
+import { securityHeaderRules } from "./lib/security/response-headers";
 
 const nextConfig: NextConfig = {
   /**
@@ -67,17 +67,11 @@ const nextConfig: NextConfig = {
   },
   /**
    * The response headers a browser is told, from the one list the security
-   * posture on /about reads too.
-   *
-   * Not in development: a configured headers() function kills the hot-reload
-   * WebSocket. The whole story, with what was measured, is beside the list.
-   */
-  /**
-   * The response headers a browser is told, from the one list the security
-   * posture on /about reads too.
+   * posture on /about reads too -- including the Content-Security-Policy,
+   * which reports rather than enforces until CSP_MODE says otherwise.
    */
   async headers() {
-    return SECURITY_HEADER_RULES;
+    return securityHeaderRules();
   },
   async redirects() {
     return [

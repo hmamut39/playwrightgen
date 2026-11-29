@@ -32,6 +32,81 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### What the browser may load, finally written down
+
+- **A Content-Security-Policy, measured rather than copied** (2026-11-29): the
+  last open header on the OWASP posture, and the one that can break sign-in
+  for everybody at once. It goes out report-only, with `/api/csp-report`
+  counting what browsers send back and `npm run csp:reports` to read it --
+  because a report-only policy with nowhere to report is theatre, and the
+  header can sit there for months while everyone assumes somebody observed it.
+
+  The shape was decided by measurement, not by a template. Production's own
+  HTML carries three inline `<script>` blocks on every page: the chunk
+  bootstrap, the line creating `self.__next_f`, and the flight payload --
+  which contains the rendered page, so no fixed hash can cover it. A fourth is
+  `application/ld+json`, a data block CSP does not govern. The only precise
+  alternative is a per-request nonce, and the framework's own guide in
+  `node_modules` is explicit that it makes every page dynamic: no static
+  generation, no CDN caching, no partial prerendering. Seventeen pages here
+  are prerendered and they are the marketing site and the free tools, so the
+  policy takes `'unsafe-inline'` and says plainly on /about what that does and
+  does not stop. The build confirmed those pages stayed static.
+
+  Clerk's built-in option was the obvious shortcut and was rejected after
+  reading it: `clerkMiddleware({ contentSecurityPolicy })` in its default mode
+  puts `https:` and `http:` in `script-src`, which permits every script on
+  the internet. It would have shipped a header that reads like a policy and
+  allows the thing a policy is for.
+
+  **Enforcing it locally is what found the bugs, and report-only never would
+  have.** Twenty workspace pages and eleven public ones came back clean, and
+  then using the product under enforcement found two real faults. The GitHub
+  installation-ID form posts to this origin and the route answers with a
+  redirect to github.com, which the browser checks against `form-action`: the
+  submission was refused and the person was left on the page with no error at
+  all. And the connect button was a `<Link>` to an API route, so the framework
+  prefetched it -- checking the session, signing a setup state and following an
+  off-site redirect because somebody scrolled past a button. It is a plain
+  anchor now. Both are fixed and re-proved under enforcement with zero
+  violations.
+
+  One violation is explained rather than silenced: Zod calls `Function("")`
+  inside a try/catch to decide whether it may JIT-compile its validators.
+  Proved harmless the only way that counts -- a real generation on an enforced
+  build returned a Playwright draft with eval blocked.
+
+  Nothing stored names a customer. A report carries the document URL, which on
+  a workspace page is the organization slug and the project id, so it is
+  reduced to a route shape first: the store holds
+  `/workspace/:org/projects/:id/repositories`, and that was confirmed on real
+  reports rather than in a test. Violations are counted by kind instead of
+  logged, so one broken page seen by a thousand visitors stays one row.
+
+  Three smaller things found on the way. `CSP_MODE` is a build-time variable,
+  not a runtime one -- `headers()` is evaluated once by `next build` and
+  written into the routes manifest, checked by starting a built server with it
+  set and watching the header stay report-only. `upgrade-insecure-requests` is
+  ignored in a report-only policy and Chromium says so on every page load, so
+  it is only sent when enforced. And the first version pointed
+  `Reporting-Endpoints` at `https://playwrightgen.com` from a dev server,
+  because the site-address helper falls back to the production domain -- every
+  local and Preview violation would have landed in production's store, mixed
+  in with real visitors' and unseparable afterwards.
+
+  Console silence is not evidence, either. Under enforcement Chromium logged
+  nothing at all for the blocked eval, because the code catches it -- so the
+  first check, which watched the console, reported a clean page while a
+  directive was firing. The `securitypolicyviolation` event is the signal.
+
+- **A reader that exits cleanly** (2026-11-29): `npm run csp:reports` printed
+  the right answer and exited 127 -- `process.exit(0)` while the Upstash
+  client still held a socket, which libuv turns into an assertion failure on
+  Windows. `npm run checks:rounds` had the same latent fault in its
+  "nothing recorded" branch, which is the one an operator hits when nothing
+  has run yet, and the worst place to look like a crash. Both end naturally
+  now.
+
 ### Found by looking at what else exists
 
 - **Every assertion was functional, so nothing saw the page** (2026-11-26):

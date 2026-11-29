@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 
-import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -583,7 +582,23 @@ export default async function ProjectRepositoriesPage({
             </p>
             {context.can("organization:manage") && setupConfigured ? (
               <div className="mt-5">
-                <Link
+                {/*
+                  * A plain anchor, not <Link>, because the target is an API
+                  * route rather than a page.
+                  *
+                  * As a Link, Next prefetched it: an RSC fetch of
+                  * /api/github/setup/start fired whenever this card came into
+                  * view, which checked the session, signed a setup state and
+                  * answered a redirect to github.com -- work done, and an
+                  * off-site redirect followed, because somebody scrolled past
+                  * a button. Found on 2026-11-29 by the Content-Security-Policy
+                  * walk, which reported the prefetch as a blocked connect-src
+                  * on a URL that was plainly this origin's own.
+                  *
+                  * Clicking it is an ordinary navigation, which is what this
+                  * always wanted to be.
+                  */}
+                <a
                   href={
                     "/api/github/setup/start?orgSlug=" +
                     encodeURIComponent(orgSlug) +
@@ -593,7 +608,7 @@ export default async function ProjectRepositoriesPage({
                   className="inline-flex rounded-full bg-cyan-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-cyan-800"
                 >
                   Install or connect GitHub
-                </Link>
+                </a>
                 <details className="mx-auto mt-4 max-w-md rounded-2xl border border-slate-200 bg-white p-4 text-left">
                   <summary className="cursor-pointer text-sm font-semibold text-slate-800">
                     App already installed?

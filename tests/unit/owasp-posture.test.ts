@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import nextConfig from "@/next.config";
-import { SECURITY_HEADER_RULES } from "@/lib/security/response-headers";
+import { CSP_REPORT_PATH } from "@/lib/security/content-security-policy";
+import { securityHeaderRules } from "@/lib/security/response-headers";
 import { isPublicWebAddress } from "@/lib/free-tools/public-address";
 import {
   OWASP_CHECKED_ON,
@@ -164,19 +165,78 @@ describe("A02: the headers the page says are sent", () => {
   it("reads its list from the one place the posture reads it from", () => {
     // Two copies of a security claim is how the sending address came to be
     // written in three files and changed in one.
-    expect(SECURITY_HEADER_RULES[0].headers.map((header) => header.key)).toContain(
+    expect(securityHeaderRules()[0].headers.map((header) => header.key)).toContain(
       "X-Frame-Options",
     );
   });
 
-  it("says out loud that there is no content security policy", async () => {
+  it("sends a content security policy, and says which mode it is in", async () => {
+    /*
+     * This test used to assert the opposite -- that no CSP was sent -- as a
+     * tripwire on the sentence on /about saying there was none. Adding the
+     * policy on 2026-11-29 tripped it, which is exactly what it was for.
+     *
+     * It now holds the replacement claim to the same standard: the page may
+     * not say "enforced" while the header reports, and may not say
+     * "report-only" while the header enforces. Those are the two ways this
+     * particular sentence can become a lie, and both are the kind nobody
+     * notices for months.
+     */
     const rules = await nextConfig.headers!();
     const sent = rules.flatMap((rule) => rule.headers.map((header) => header.key));
 
-    // If a CSP is ever added, this fails -- and the sentence on /about saying
-    // there is none has to be rewritten, which is the point.
-    expect(sent).not.toContain("Content-Security-Policy");
-    expect(item("A02:2025").gap).toContain("no Content-Security-Policy");
+    const enforcing = sent.includes("Content-Security-Policy");
+    const reporting = sent.includes("Content-Security-Policy-Report-Only");
+    expect(enforcing || reporting).toBe(true);
+    // Both at once is a real configuration, and not this one: it would mean
+    // two policies to keep in step.
+    expect(enforcing && reporting).toBe(false);
+
+    const gap = item("A02:2025").gap ?? "";
+    if (reporting) {
+      expect(gap).toMatch(/report/i);
+      expect(gap).not.toMatch(/there is no Content-Security-Policy/i);
+    } else {
+      expect(gap).not.toMatch(/report-only/i);
+    }
+  });
+
+  it("names a report endpoint that exists, and an absolute one for the Reporting API", async () => {
+    /*
+     * A policy whose reports go nowhere is the failure mode this whole step
+     * exists to avoid: it looks observed and is not. So the directive has to
+     * name a route that is actually in the app, and `Reporting-Endpoints`
+     * has to carry an absolute URL, which is the one part of the spec that
+     * silently drops a relative value.
+     */
+    const rules = await nextConfig.headers!();
+    const headers = rules.flatMap((rule) => rule.headers);
+    const policy = headers.find((header) => header.key.startsWith("Content-Security-Policy"));
+    const reporting = headers.find((header) => header.key === "Reporting-Endpoints");
+
+    // The relative one is always there: it is same-origin by construction
+    // and so is right in development, in Preview and in production alike.
+    expect(policy?.value).toContain(`report-uri ${CSP_REPORT_PATH}`);
+    expect(statSync(join("app", CSP_REPORT_PATH.replace(/^\//, ""), "route.ts")).isFile()).toBe(
+      true,
+    );
+
+    /*
+     * `report-to` is conditional, and the condition is the point: it needs an
+     * absolute URL, and the site-address helper falls back to the production
+     * domain when none is configured -- which on a dev server would have sent
+     * local violations into production's store. So the two must agree. A
+     * directive naming an endpoint the response never defined is the failure
+     * this pins down, in whichever environment the suite runs.
+     */
+    const namesEndpoint = /report-to (\S+)/.exec(policy?.value ?? "");
+    if (reporting) {
+      expect(reporting.value).toMatch(/^[a-z-]+="https:\/\/[^"]+\/api\/csp-report"$/);
+      expect(namesEndpoint?.[1]).toBeTruthy();
+      expect(reporting.value.startsWith(`${namesEndpoint?.[1]}=`)).toBe(true);
+    } else {
+      expect(namesEndpoint).toBeNull();
+    }
   });
 });
 

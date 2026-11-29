@@ -35,7 +35,7 @@ export const OWASP_SOURCE = "https://top10.owasp.org/2025/";
  * document is a claim about the outside world, and the eleventh edition will
  * arrive without telling this repository.
  */
-export const OWASP_CHECKED_ON = "2026-11-21";
+export const OWASP_CHECKED_ON = "2026-11-29";
 
 export type PostureItem = {
   /** The official identifier, exactly as the 2025 list writes it. */
@@ -65,9 +65,10 @@ export const OWASP_POSTURE: PostureItem[] = [
     inPlace: [
       "Responses carry nosniff, a referrer policy that sends only the origin to other sites, frame protection, and a permissions policy that denies camera, microphone and location outright.",
       "The platform sends HTTP Strict Transport Security with a two-year max-age, checked from outside rather than assumed.",
+      "Where the browser may fetch from is now written down as a policy and sent with every page, and the addresses in it are read from this deployment's own configuration rather than copied into the code, so development, Preview and production cannot drift apart. It reports and does not yet block -- see below.",
       "Secrets live in the deployment and in CI, never in the repository; the environment is validated at startup, so a missing one fails loudly instead of silently disabling a check.",
     ],
-    gap: "There is no Content-Security-Policy. It is the one header on this list that can break sign-in or checkout for everybody at once, and doing it properly means enumerating the script sources of Clerk, Stripe and the platform and then keeping that correct. It is on the list and it is not done.",
+    gap: "A Content-Security-Policy was added on 29 November 2026 and is in report-only mode, which means it blocks nothing yet: browsers send back what it would have stopped, and this product counts those reports. It is the one header here that can break sign-in for everybody at once, so it is measured before it is switched on. It will also allow inline script when it is, because the framework sends the page's own hydration data as an inline script, so no fixed hash can cover it and the alternative -- a fresh nonce per request -- would make every page on this site dynamic. Enforced, it would stop a script loaded from any origin but this one and Clerk's, a rewritten base address, a form retargeted to another site, and script that does run sending what it reads anywhere this policy does not list. It would not stop injected inline script, and this page will say so when it is enforced rather than implying otherwise.",
   },
   {
     id: "A03:2025",
