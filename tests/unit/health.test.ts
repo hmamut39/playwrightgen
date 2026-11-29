@@ -31,6 +31,10 @@ const down = (name: string): ComponentHealth => ({
 const configured = {
   OPENAI_API_KEY: "sk-test",
   CLERK_SECRET_KEY: "sk_test",
+  BROWSERLESS_API_KEY: "browserless-test",
+  RESEND_API_KEY: "re_test",
+  STRIPE_SECRET_KEY: "sk_test_stripe",
+  GITHUB_APP_PRIVATE_KEY: "-----BEGIN TEST KEY-----",
   RUNNER_INGEST_SECRET: "runner-secret",
 } as const;
 
@@ -47,11 +51,21 @@ describe("health report", () => {
     const report = await getHealthReport(1_000, healthy);
 
     expect(report.status).toBe("healthy");
+    /*
+     * The whole list, in order, on purpose. A dependency that quietly stops
+     * being reported is the failure this endpoint exists to prevent: for
+     * months it did not mention the remote browser at all, so the one outage
+     * that had actually happened was the one it could not describe.
+     */
     expect(report.components.map((c) => c.name)).toEqual([
       "database",
       "redis",
       "openai",
       "clerk",
+      "browserless",
+      "resend",
+      "stripe",
+      "github-app",
       "runner-ingest",
     ]);
   });
@@ -77,6 +91,49 @@ describe("health report", () => {
     expect(report.status).toBe("degraded");
     expect(report.components.find((c) => c.name === "openai")?.state).toBe("missing");
   });
+
+  it("degrades when the remote browser is missing", async () => {
+    /*
+     * The dependency this endpoint could not see until 2026-11-29, and the
+     * one most likely to take the product down.
+     *
+     * Every claim it makes rests on opening a real page: the free generator,
+     * Coverage Review, page coverage, the proving loop, the MCP run tools.
+     * On 2026-11-07 a Playwright upgrade took out every browser-opening
+     * route and it stayed broken for a day with CI green throughout. This
+     * report stayed green too, because nothing in it touched the browser.
+     */
+    const report = await getHealthReport(1_000, {
+      ...healthy,
+      source: { ...configured, BROWSERLESS_API_KEY: undefined },
+    });
+
+    expect(report.status).toBe("degraded");
+    expect(report.components.find((c) => c.name === "browserless")?.state).toBe("missing");
+  });
+
+  it.each(["resend", "stripe", "github-app"])(
+    "does not degrade the whole product when %s is missing",
+    async (name) => {
+      /*
+       * Each for its own reason: mail failing delays a notification, billing
+       * is deliberately switched off until the team platform is ready, and a
+       * missing GitHub App stops repository import and nothing else. A
+       * degraded report has to mean the product cannot do its job, or a
+       * monitor learns to ignore it.
+       */
+      const key = { resend: "RESEND_API_KEY", stripe: "STRIPE_SECRET_KEY", "github-app": "GITHUB_APP_PRIVATE_KEY" }[
+        name
+      ] as string;
+      const report = await getHealthReport(1_000, {
+        ...healthy,
+        source: { ...configured, [key]: undefined },
+      });
+
+      expect(report.status).toBe("healthy");
+      expect(report.components.find((c) => c.name === name)?.state).toBe("missing");
+    },
+  );
 
   it("stays healthy when only a non-critical dependency is missing", async () => {
     const report = await getHealthReport(1_000, {

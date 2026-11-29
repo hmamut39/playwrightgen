@@ -1,0 +1,155 @@
+# System audit, 29 November 2026
+
+Written for the owner and for whoever picks this up next.
+
+The question asked was not "is it launched" but "does every piece of this
+work" — UI, backend, system, environment — for the people who would actually
+use it: a QA team first, engineers and DevOps beside them. One month was set
+aside for it, deliberately, instead of rushing a launch.
+
+This document separates three things that are easy to confuse and expensive to
+confuse: what **exists**, what is **proven**, and what is **missing**. A
+feature that exists and has never been exercised is not a working feature; it
+is an untested claim with a user interface.
+
+## What exists, counted
+
+| Surface | Count |
+| --- | --- |
+| Public pages | 14 |
+| Workspace pages | 28 |
+| API routes | 31 |
+| MCP tools | 16 |
+| Scheduled jobs | 2 Vercel crons, 3 GitHub workflows |
+| Unit/integration tests | 996 across 122 files |
+| Browser tests | 3 public specs, 1 authenticated Preview spec (2 tests) |
+
+External services the product depends on: Clerk (identity), Neon PostgreSQL
+(domain state), Upstash Redis (limits, feedback), OpenAI (every AI surface),
+Browserless (every live browser run), Resend (mail), Stripe (billing, checkout
+deliberately disabled), GitHub App (repository import and CI ingestion),
+Vercel (hosting and crons).
+
+## What is proven, and by what
+
+Proven means somebody or something exercised it against a running system and
+read the result.
+
+- **The free generator loop.** Walked on production repeatedly, most recently
+  2026-11-29 against a sign-in page: read the page, wrote the test, ran it,
+  failed, fixed the locator, ran again, reported "9 passed, 1 could not run
+  here". Complete loops measured at 20s, 21s, 34s, 47s.
+- **Coverage Review.** Exercised on production 2026-11-26.
+- **The first hour of a new account.** Walked 2026-11-29 on a local production
+  build: sign-in with no workspace, onboarding, naming a workspace, creating a
+  project, and planning that project's page. One fault found and fixed.
+- **Public surfaces stay reachable.** 9 browser checks, run in CI and locally.
+- **Tenant boundaries.** Cross-tenant negative tests, plus a CI gate that
+  requires every one of the 31 API routes to declare an explicit security
+  boundary and fails when a new route appears without one.
+- **The deployment itself.** `scripts/watch-production.mjs` opens the live
+  site in a real browser twice a day and names what broke.
+- **Layout.** Eleven pages at six widths from 360 to 1920 report no faults
+  except Clerk's own badge.
+
+## What is not proven
+
+Ranked by what it would cost a QA team evaluating this in January.
+
+### 1. The second half of the product has never run
+
+The home page's fourth step promises daily checks on the customer's site that
+tell them the day one breaks. `/api/cron/live-checks` is scheduled daily in
+`vercel.json` and the mechanism exists. Whether it has ever run for a real
+project, found a break, and delivered an alert is **unknown** — a read-only
+count against the production database was attempted on 2026-11-29 and refused
+by the permission policy, correctly, so the question stands open.
+
+This matters more than anything else on this list. The goal is a week-long
+trial. Everything proven above is the first twenty minutes. The daily check is
+what makes day three different from day one, and it is the only part of the
+product that cannot be evaluated in a single sitting.
+
+### 2. The health endpoint cannot see the dependency most likely to break
+
+`/api/health` reports database, redis, openai, clerk and runner-ingest. It
+does **not** report Browserless, Stripe, Resend or the GitHub App.
+
+Browserless is the omission that matters: every browser-opening route depends
+on it, and on 7 November a Playwright upgrade took out exactly those routes
+and they stayed broken for a day while CI was green. The watcher now catches
+that from outside, twice a day; the product's own health endpoint still cannot
+say it.
+
+### 3. Authenticated browser coverage is thin against 28 workspace pages
+
+Three public specs and one Preview spec with two tests. The release gates ask
+for authenticated browser E2E on Requirements, Test Cases, Automation, Test
+Runs, Repository import and Failure Intelligence; none of it exists. For a
+product sold to a QA team, "we do not have end-to-end tests for our own
+workspace" is a question that will be asked out loud.
+
+### 4. The execution loop is implemented and unproven end to end
+
+Signed ingestion from the customer's own GitHub Actions — HMAC over the raw
+body, tenant-scoped mapping to a pinned immutable `TestCaseVersion`,
+idempotent deliveries, fail-closed without a connection — is unit-tested and
+has never been proven against a real repository running real CI. This is the
+join between PlaywrightGen and a DevOps team's pipeline, and it is the part a
+DevOps reviewer will press on first.
+
+### 5. The governing document no longer describes the system
+
+`docs/PRODUCTION_READINESS.md` is the release gate, and `AGENTS.md` instructs
+every session to read it first. It cites CI runs from September, says the
+suite is 191 tests when it is 996, and states "Not production-ready" about a
+system that has served production for weeks. Every session therefore starts
+from a picture that is months out of date, and a reader cannot tell which of
+its gates are still true.
+
+### 6. Smaller, but real
+
+- The sign-up form is Clerk's UI behind Cloudflare's bot challenge. A real
+  stranger meets that challenge before they meet anything in this product,
+  and it has never been walked because it cannot be automated.
+- No Content-Security-Policy. Published honestly on `/about` as not done.
+- No external security audit.
+- `/api/debug` and `/api/check-pro` are quarantined legacy routes. They are
+  inert and classified, but the names alone will stop a security reviewer.
+
+## The plan for the month
+
+Ordered by what it would cost to be wrong, not by effort.
+
+**Week 1 — see the whole system.**
+Prove or disprove the daily-check loop end to end: a project with checks on, a
+deliberate break, an alert received. Add Browserless, Resend, Stripe and the
+GitHub App to `/api/health` so the product can state its own dependencies.
+Rewrite `PRODUCTION_READINESS.md` against the system as it is, so the gate
+describes reality.
+
+**Week 2 — the workspace a QA team actually uses.**
+Walk the rest of the first hour: tick the planned tests, watch one proved,
+approve it, see it become evidence. Then build authenticated browser coverage
+for the paths that walk exposes, starting with the four pages a QA lead
+touches every day: Requirements, Test Cases, Test Runs, Release.
+
+**Week 3 — the joins to other teams.**
+The execution loop against a real repository and real GitHub Actions, which is
+what a DevOps reviewer asks for. Repository import re-proved. The MCP server
+exercised from a real editor, which is the engineer's entry point.
+
+**Week 4 — what is left and what is said.**
+Content-Security-Policy, report-only first and then enforced. Retire or rename
+the quarantined legacy routes. Re-run the full layout and public-surface
+sweeps. Then re-read every number this product states about itself and check
+each one against a measurement, the way the two timing promises were checked
+on 29 November.
+
+## The rule this audit was written under
+
+Every claim above is either a count taken from the repository, a result read
+from a running system, or an explicit admission that something is unknown.
+Where something could not be checked — the daily-check history — it says so
+rather than estimating. A readiness document that guesses is how the last one
+stopped being true.
