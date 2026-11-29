@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Node 22, because the test runner requires it.
       #
@@ -42,7 +42,7 @@ jobs:
       # unsupported runtime. The main CI job has been on 22 for a while; these
       # workflows were left behind, which is exactly how a scheduled job rots
       # unnoticed -- nobody reads a green cron.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
