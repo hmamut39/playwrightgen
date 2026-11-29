@@ -33,6 +33,7 @@ const configured = {
   CLERK_SECRET_KEY: "sk_test",
   BROWSERLESS_API_KEY: "browserless-test",
   RESEND_API_KEY: "re_test",
+  LIVE_CHECKS_EMAIL_FROM: "PlaywrightGen <alerts@playwrightgen.com>",
   STRIPE_SECRET_KEY: "sk_test_stripe",
   GITHUB_APP_PRIVATE_KEY: "-----BEGIN TEST KEY-----",
   RUNNER_INGEST_SECRET: "runner-secret",
@@ -134,6 +135,26 @@ describe("health report", () => {
       expect(report.components.find((c) => c.name === name)?.state).toBe("missing");
     },
   );
+
+  it("does not call mail configured when it can only reach the account owner", async () => {
+    /*
+     * Without LIVE_CHECKS_EMAIL_FROM the product falls back to Resend's
+     * shared address, which delivers only to the Resend account owner. For a
+     * feature that exists to tell a customer's team a check started failing,
+     * that is not a working mail path: Resend accepts the alert and the
+     * person it was written for never sees it. Reporting the key alone as
+     * "configured" would read as healthy on a deployment that cannot mail a
+     * single workspace member.
+     */
+    const report = await getHealthReport(1_000, {
+      ...healthy,
+      source: { ...configured, LIVE_CHECKS_EMAIL_FROM: undefined },
+    });
+
+    expect(report.components.find((c) => c.name === "resend")?.state).toBe("missing");
+    // Still not critical: the product works, it just cannot say anything.
+    expect(report.status).toBe("healthy");
+  });
 
   it("stays healthy when only a non-critical dependency is missing", async () => {
     const report = await getHealthReport(1_000, {

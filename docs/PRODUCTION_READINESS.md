@@ -1,55 +1,84 @@
 # Production Readiness
 
-This checklist is a release gate, not a claim that the current branch is ready
-for production.
+Rewritten 2026-11-29, against the system as it is rather than as it was.
 
-## Current assessment
+## Read this first
 
-**Not production-ready.** Execution now closes through the customer's own CI rather than a PlaywrightGen-operated sandbox; that removes the isolated-runner gates from the critical path but has not yet been proven end to end in Preview. Authentication, tenant schema, verified Clerk
-synchronization, server authorization, project workflows, and the first
-versioned Requirements workflow, advisory AI Requirement Review, versioned Test
-Cases with Requirement traceability, immutable Test Runs, versioned Browser/API
-automation artifacts, and the source-linked Quality Command Center exist. The
-tenant-safe repository import foundation, signed GitHub installation lifecycle,
-and secure setup flow are implemented and proven on an isolated Preview with a
-real exact-ref public import. The organization-scoped Stripe persistence and
-entitlement foundation passed a fresh hosted PostgreSQL migration and the full
-CI job, but has not passed the isolated Preview database migration or Stripe
-test-mode lifecycle E2E. Authenticated Preview automation,
-controlled runner isolation, production billing operations, and deployment
-validation remain.
+The previous version of this file said **"Not production-ready"** while
+playwrightgen.com had been serving production for weeks. It cited CI runs from
+September and put the suite at 191 tests when it was over a thousand. Because
+`AGENTS.md` tells every session to read this file before touching anything,
+every session began from a picture months out of date and could not tell which
+gates were still true.
 
-## Gates
+That happened because this file described one thing while measuring another.
+It is split in two now, because there are two different questions and merging
+them is what made the answer useless:
 
-| Area | State | Required evidence |
+- **Is the public product running and safe?** Yes, and the evidence is below.
+- **Is the paid team platform ready to sell?** No, and the remaining gates are
+  below that.
+
+Every line here states evidence or says plainly that there is none. A gate
+with no evidence is not a gate.
+
+## Part one: the public product, in production now
+
+| Area | State | Evidence |
 | --- | --- | --- |
-| Authentication | Foundation complete | Production Clerk instance/domain, sign-in/out and recovery smoke tests. |
-| Clerk synchronization | Development verified | Production endpoint and secret configured separately; production delivery and reconciliation runbook tested. |
-| Tenant authorization | Foundation complete; route inventory checked | Tenant-sensitive routes resolve PostgreSQL authority through `requireWorkspaceContext`, and cross-tenant negative tests cover the domain. CI now discovers every API route, requires an explicit authenticated/signed/bounded/quarantined classification, and verifies the declared boundary marker remains present. Continue the same requirement for every new route and Server Action. |
-| Projects | Foundation UI + manual Preview create proof | Authenticated Owner project creation succeeded against the isolated Preview database. Add automated browser E2E for roles, archive/restore, validation failures, and tenant isolation. |
-| Requirements | Workflow + advisory AI review complete | Add authenticated browser E2E, approved-content revision, provider evals, budget/rate limits, and preview evidence. |
-| Test Cases | Workflow + automation lifecycle complete | Add authenticated browser E2E, approved-content revision policy, and preview evidence. |
-| Automation | Reviewable artifact workflow complete | Add provider eval datasets, isolated execution sandbox, artifact storage/export, CI ingestion, rate/budget limits, authenticated browser E2E, and preview evidence. |
-| Repository import | Live read-only Preview proof complete | Composite tenant schema, immutable source inventory, signed setup state, PKCE GitHub user verification, strict App verification, live repository revalidation, signed/idempotent webhook handling, and fail-closed revocation exist. Preview bound installation `157602553`, connected public `hasan-gen/playwrightgen` across the owner boundary, and pinned immutable snapshots. `main@e65879da` correctly reported incomplete evidence because that branch lacked a Playwright config/specs; `hasan_genai@58814e3a` succeeded with one config, 24 spec files, 190 test declarations, and three support files. Add automated authenticated browser E2E, configure an isolated Preview webhook, and recover/transfer repository ownership before private-repository, branch-protection, or PR-reporting claims. |
-| Test Runs | Workflow complete; CI ingestion implemented, unproven in Preview | Signed ingestion from the customer's own GitHub Actions is implemented and unit-tested: HMAC over the exact raw body against a per-project derived token, tenant-scoped mapping to the pinned immutable `TestCaseVersion`, idempotent deliveries, and fail-closed behavior without an active `RepositoryConnection`. See `docs/EXECUTION_LOOP.md`. Still required: Preview end-to-end proof against a real repository, Workspace token UI, artifact upload/storage and retention, per-organization ingest quotas, per-project token rotation, and authenticated browser E2E. |
-| Failure Intelligence | Advisory workflow complete | Add representative eval datasets, prompt/model regression gates, budget/rate limits, monitoring, and authenticated browser E2E. |
-| AI workflows | Safety foundation hosted-CI validated; live Preview proof pending | Requirement Review, Failure Intelligence, and Automation Generation use structured outputs, local validation, safe failure state, prompt/schema/model metadata, token visibility, finite output-token ceilings, and a shared atomic Organization budget. Public AI routes have atomic pre-provider burst/daily controls and HMAC client keys. Commit `ee4569a` passed hosted CI run `33567562584`. Add eval datasets, plan-specific entitlement limits, protected Preview route evidence, and token/cost baselines. |
-| Billing | Organization foundation hosted-CI validated; checkout locked | Commit `92c68bf` and CI run `33447222445` prove the additive migration and billing lifecycle tests against fresh PostgreSQL. Apply the migration to isolated Preview with snapshot/rollback evidence, then configure a Preview-only Stripe test-mode endpoint, prove signed checkout/subscription create-update-cancel replay and stale-event behavior, add reconciliation and operational alerts, verify the customer portal and support/refund terms, and keep `STRIPE_CHECKOUT_ENABLED` absent until explicit launch approval. |
-| Database changes | Preview target restored and migrated | The 2026-09-04 resolution in `docs/CHECKPOINT_STATUS.md` reconnected Preview to the ledgered Neon target `restless-frost-04247280/br-hidden-mode-ax99b5h6`, confirmed live through `neon.branch_id`, and applied the tenth migration behind the fail-closed target guard with prior records intact. Still required: backup and restore evidence, and re-proving data-flow claims that predate this correction. |
-| CI and quality | Dependency-remediated hosted CI green | Checkpoint `3b838ef` passed hosted CI run `33569718657`: clean install, enforced dependency audit, Prisma generation/validation, full migration history on fresh PostgreSQL, all 191 tests, lint, typecheck, Chromium, and production build. The exact-SHA Vercel Preview is Ready as `dpl_52T11stgWRKdhYAhirwsj33dZ2r4`. Authenticated Preview E2E remains. |
-| Observability | Safe AI, webhook, and waitlist telemetry implemented | Public AI, signed Clerk/GitHub/Stripe webhooks, and the team waitlist emit allowlisted JSON with request IDs, safe outcome/code, and latency; AI adds token usage and provider request ID. Configure Vercel log ingestion and alerts, add database/reconciliation visibility, assign incident ownership, and prove alert delivery on Preview. |
-| Security/privacy | Preview controls implemented; launch policy incomplete | Public AI and waitlist client keys contain HMACs rather than raw IPs; active routes enforce bounded input and atomic limits; unused legacy AI routes are quarantined. If a temporary migration override enables one, its shared failure boundary returns and logs no raw exception or provider content. Waitlist storage is deduplicated, notification-safe, and purges records older than 180 days. Public Privacy/Terms now describe the actual protected preview and explicitly state Checkout is disabled. Rotate the Preview Resend key, complete authorization/secret review, choose operator/contact/region/retention/deletion/refund terms in `LEGAL_LAUNCH_INPUTS.md`, and verify legacy routes stay disabled before launch. |
-| Deployment | Prior authenticated Preview proof valid; current data target unaccepted | Vercel project `hasan-gens-projects/playwrightgen` is linked to `hasan-gen/playwrightgen`; Vercel protection guards unauthenticated requests, while the user previously completed authenticated sign-in, Owner project creation, and an exact-ref GitHub import. Current Preview variables no longer target the ledgered database branch, so no new data-flow or billing claim is accepted until database identity is corrected and re-proven. Production remains untouched. |
+| The product is live | Running | playwrightgen.com serves from Vercel on the current `main`. |
+| The deployment is watched | Proven | `watch-production.yml` opens the live site in a real browser twice a day and names what broke. Last green 2026-11-29. Built after 2026-11-07, when a Playwright upgrade killed every browser route for a day while CI stayed green. |
+| Dependency health is reported | Proven | `/api/health` reports nine components and answers 503 when a critical one is missing. Browserless was added 2026-11-29 after the audit found the product could not report the outage most likely to happen to it. |
+| The free tools work | Proven | Walked on production repeatedly. Complete loops measured at 20s, 21s, 34s and 47s; a sign-in page with one automatic fix on 2026-11-29. |
+| A new account works | Proven | Walked 2026-11-29: sign-in with no workspace, onboarding, naming a workspace, creating a project, planning its page. |
+| Daily checks run | Proven | Fired the way the scheduler fires it on 2026-11-29: refused a request with no secret and with a wrong secret, then ran two due projects and executed five tests in a real browser in 30s. Ten integration tests cover regression detection, channel posts, the mail fallback and once-a-day scheduling. |
+| Daily checks are observable | Proven | Each round records counts, timing and any error for thirty days; `npm run checks:rounds` reads it. Added 2026-11-29, because before it a round that idled, a round that threw and a scheduler that never fired were indistinguishable. |
+| Alert mail can leave | Proven | `playwrightgen.com` is a verified Resend sending domain and a message was accepted 2026-11-29. A deployment without `LIVE_CHECKS_EMAIL_FROM` falls back to Resend's shared address, which reaches only the account owner; health now reports that as missing rather than configured. |
+| Tenant isolation | Enforced and gated | Every API route must declare an explicit security boundary; CI fails when a route appears without one. Cross-tenant negative tests cover the domain. |
+| Secrets and privacy | Enforced | Personal data on a customer's page is masked before any model sees it, and the product says on screen how much it masked. Credentials for a test run are used once, never stored, and blanked from everything the run reports. |
+| Layout and accessibility | Measured | Eleven pages at six widths from 360 to 1920 report no faults except Clerk's own badge. Tap targets meet WCAG 2.2 (2.5.8). |
+| CI | Green | Clean install, dependency audit, Prisma generate/validate/migrate, lint, typecheck, Chromium, the full suite, public browser checks, production build, deployment trace check. |
+
+## Part two: the paid team platform, not ready
+
+These are the gates for selling this to a team. None of them block the public
+product, and `STRIPE_CHECKOUT_ENABLED` stays absent until every one is met and
+launch is explicitly approved.
+
+| Gate | What is missing |
+| --- | --- |
+| Billing | Checkout is deliberately disabled. The organization-scoped Stripe persistence and entitlement foundation pass CI against fresh PostgreSQL. Still required: a Preview-only test-mode endpoint, signed create/update/cancel replay, stale-event behaviour, reconciliation and alerts, the customer portal, and published refund and cancellation terms. |
+| Execution loop | Signed ingestion from a customer's own GitHub Actions is implemented and unit-tested — HMAC over the raw body, tenant-scoped mapping to a pinned immutable `TestCaseVersion`, idempotent deliveries, fail-closed without a connection — and has **never been proven against a real repository running real CI**. This is the join to a DevOps team's pipeline and the first thing such a reviewer will press. |
+| Authenticated browser coverage | Three public specs and one Preview spec with two tests, against 28 workspace pages. Requirements, Test Cases, Automation, Test Runs, Repository import and Failure Intelligence have no end-to-end coverage. For a product sold to a QA team this will be asked about out loud. |
+| Alert delivery, end to end | No real regression has ever produced an alert that arrived in a real channel or inbox. Composition and transport are each proven; the two have not been proven joined. |
+| Content-Security-Policy | Absent. Published honestly on `/about` as not done. It is the one header that can break sign-in and checkout for everybody at once, so it wants report-only first, observed, then enforced. |
+| External security review | None. No third party has looked at this. |
+| Legacy routes | `/api/debug` and `/api/check-pro` are inert and classified, and the names alone will stop a security reviewer. Rename or retire before anyone audits this. |
+| Backup and restore | The database target is correct and migrated under a fail-closed guard. Backup and restore have not been exercised. |
+| Operator and legal identity | Operating entity, support contact, jurisdiction, retention and deletion schedule and subprocessor list are still open in `LEGAL_LAUNCH_INPUTS.md`. |
 
 ## Environment separation
 
-Development, test, preview/staging, and production must use separate databases
-and the appropriate Clerk/Stripe instances and webhook secrets. Never reuse a
-development signing secret in production or expose secret values in logs,
-screenshots, documentation, or commits.
+Development, test, preview and production use separate databases and the
+appropriate Clerk, Stripe and webhook secrets. A development signing secret is
+never reused in production, and no secret value appears in logs, screenshots,
+documentation or commits.
+
+One difference worth knowing: `LIVE_CHECKS_EMAIL_FROM` is set in production and
+not locally, so local and Preview alerts fall back to Resend's shared address
+and reach only the account owner. That is correct for a sandbox and is the
+reason health now distinguishes the two.
 
 ## Release rule
 
-A successful build is necessary but insufficient. Production release requires
-all applicable gates above, a preview deployment with E2E evidence, migration
-and rollback readiness, and explicit production approval.
+A green build is necessary and not sufficient. Changing production requires the
+applicable gates above, evidence from a real run rather than a passing test,
+migration and rollback readiness, and explicit approval for anything that
+touches the production database or billing.
+
+## How to keep this file true
+
+Every claim above names what proved it and when. When something changes,
+change the evidence here in the same commit — a gate whose evidence is older
+than the system it describes is how the last version of this file stopped
+being usable.

@@ -85,10 +85,18 @@ No project is named: an operator needs to know whether the scheduler is alive,
 not who is being checked. The quiet rounds print too, because a scheduler that
 runs and finds nothing is healthy and a scheduler that is dead is not.
 
-**Still open:** a real alert has never been delivered to a real channel or
-inbox from a real regression. The posting and mailing paths are covered by
-integration tests with an injected poster; nothing has proven that a Slack or
-Discord webhook or a Resend mail actually arrives.
+**Transport proven the same day.** `playwrightgen.com` is a verified Resend
+sending domain and a message was accepted. That check also found a half-truth
+in the health endpoint: it reported mail as configured when only the API key
+was present, and without `LIVE_CHECKS_EMAIL_FROM` the product falls back to
+Resend's shared address, which delivers only to the Resend account owner. For
+a feature whose job is to tell a customer's team that a check started failing,
+that is not a working mail path -- the alert is accepted and the person it was
+written for never sees it. Health now requires both.
+
+**Still open:** composition and transport are each proven and have not been
+proven *joined*. No real regression has produced an alert that arrived in a
+real channel or inbox.
 
 ### 2. The health endpoint cannot see the dependency most likely to break
 
@@ -118,14 +126,19 @@ has never been proven against a real repository running real CI. This is the
 join between PlaywrightGen and a DevOps team's pipeline, and it is the part a
 DevOps reviewer will press on first.
 
-### 5. The governing document no longer describes the system
+### 5. The governing document — rewritten, 2026-11-29
 
-`docs/PRODUCTION_READINESS.md` is the release gate, and `AGENTS.md` instructs
-every session to read it first. It cites CI runs from September, says the
-suite is 191 tests when it is 996, and states "Not production-ready" about a
-system that has served production for weeks. Every session therefore starts
-from a picture that is months out of date, and a reader cannot tell which of
-its gates are still true.
+`docs/PRODUCTION_READINESS.md` said "Not production-ready" while the product
+had been serving production for weeks, cited CI runs from September, and put
+the suite at 191 tests when it was over a thousand. Since `AGENTS.md` makes
+every session read it first, every session began from a picture months out of
+date.
+
+The cause was not staleness alone. It answered two different questions as one:
+whether the public product is running and safe, and whether the paid team
+platform is ready to sell. Merging them is what made the answer useless, since
+the honest answers are "yes" and "no". It is split in two now, every line
+names what proved it and when, and a gate with no evidence says so.
 
 ### 6. Smaller, but real
 

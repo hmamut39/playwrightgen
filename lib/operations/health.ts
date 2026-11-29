@@ -146,7 +146,26 @@ export async function getHealthReport(
      * nothing else. A degraded report should mean the product cannot do its
      * job, or monitors learn to ignore it.
      */
-    checkProvider("resend", Boolean(source.RESEND_API_KEY?.trim()), false),
+    /*
+     * Mail needs a key *and* a sender, and reporting the key alone was a
+     * half-truth.
+     *
+     * Without LIVE_CHECKS_EMAIL_FROM the product falls back to Resend's
+     * shared address, which delivers only to the Resend account owner. For a
+     * feature whose whole job is to tell a customer's team that a check
+     * started failing, that is not a working mail path -- the alert is
+     * accepted by Resend and never reaches the person it was written for.
+     *
+     * Audited 2026-11-29: the key alone was reported as "configured", which
+     * would have read as healthy on a deployment that could not mail a single
+     * workspace member. Production has both; this environment had only the
+     * key, which is how the gap was visible at all.
+     */
+    checkProvider(
+      "resend",
+      Boolean(source.RESEND_API_KEY?.trim()) && Boolean(source.LIVE_CHECKS_EMAIL_FROM?.trim()),
+      false,
+    ),
     checkProvider("stripe", Boolean(source.STRIPE_SECRET_KEY?.trim()), false),
     checkProvider("github-app", Boolean(source.GITHUB_APP_PRIVATE_KEY?.trim()), false),
     checkProvider("runner-ingest", Boolean(source.RUNNER_INGEST_SECRET?.trim()), false),
