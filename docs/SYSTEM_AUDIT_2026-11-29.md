@@ -56,19 +56,39 @@ read the result.
 
 Ranked by what it would cost a QA team evaluating this in January.
 
-### 1. The second half of the product has never run
+### 1. The second half of the product — answered, 2026-11-29
 
-The home page's fourth step promises daily checks on the customer's site that
-tell them the day one breaks. `/api/cron/live-checks` is scheduled daily in
-`vercel.json` and the mechanism exists. Whether it has ever run for a real
-project, found a break, and delivered an alert is **unknown** — a read-only
-count against the production database was attempted on 2026-11-29 and refused
-by the permission policy, correctly, so the question stands open.
+Kept here with its answer rather than deleted, because the reasoning that led
+to it was half wrong and that is worth seeing.
 
-This matters more than anything else on this list. The goal is a week-long
-trial. Everything proven above is the first twenty minutes. The daily check is
-what makes day three different from day one, and it is the only part of the
-product that cannot be evaluated in a single sitting.
+The claim was that the daily checks had never been proven. That was too
+harsh: `tests/integration/live-checks.test.ts` has ten tests against a real
+database covering regression detection, the channel post, the mail fallback
+for a team with no channel, once-a-day scheduling, and who is allowed to turn
+it on. The mechanism was tested all along.
+
+What was true is narrower and was then settled by running it. The round was
+fired the way the scheduler fires it, against the Preview database: it refused
+a request with no secret and a request with the wrong secret, then **ran two
+due projects and executed five tests in a real browser in thirty seconds**.
+The loop works end to end, with a real runner, not a stub.
+
+What was genuinely missing was not the mechanism but the ability to see it. A
+round that found no work, a round that threw, and a scheduler that never fired
+all looked identical: the round fires at 06:00 UTC, about an hour of request
+logs is kept, and nothing recorded that it had happened. That is why the
+question could not be answered at all.
+
+Each round now records what it did -- counts, timing, and the error when it
+throws -- in Redis for thirty days, and `npm run checks:rounds` reads it back.
+No project is named: an operator needs to know whether the scheduler is alive,
+not who is being checked. The quiet rounds print too, because a scheduler that
+runs and finds nothing is healthy and a scheduler that is dead is not.
+
+**Still open:** a real alert has never been delivered to a real channel or
+inbox from a real regression. The posting and mailing paths are covered by
+integration tests with an injected poster; nothing has proven that a Slack or
+Discord webhook or a Resend mail actually arrives.
 
 ### 2. The health endpoint cannot see the dependency most likely to break
 

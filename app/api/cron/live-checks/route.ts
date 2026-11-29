@@ -1,7 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 
+import { validateRedisEnvironment } from "@/lib/env";
+import { recordLiveCheckRound, type RoundStore } from "@/lib/operations/live-check-rounds";
 import { runDueLiveChecks } from "@/lib/services/live-checks";
 
 export const runtime = "nodejs";
@@ -24,21 +27,90 @@ function authorized(request: Request) {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
+/**
+ * Where the round's own history is kept.
+ *
+ * Built here rather than inside the recorder so the recorder stays a pure
+ * function of its store, and so a missing Redis configuration means no
+ * history rather than a failed round.
+ */
+function roundStore(): RoundStore | null {
+  try {
+    const config = validateRedisEnvironment();
+    return new Redis({
+      url: config.UPSTASH_REDIS_REST_URL,
+      token: config.UPSTASH_REDIS_REST_TOKEN,
+    }) as unknown as RoundStore;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
   if (!authorized(request)) {
     return NextResponse.json({ error: "Not allowed." }, { status: 401 });
   }
-  // Leave a margin under the function limit to write the last result.
-  const outcome = await runDueLiveChecks({ budgetMs: 240_000 });
-  return NextResponse.json(
-    {
-      due: outcome.due,
-      // What this invocation took of them, so a backlog is visible rather
-      // than looking like a finished round.
-      taken: outcome.taken,
-      ran: outcome.ran,
-      checked: outcome.rounds.reduce((total, round) => total + (round.summary?.checked ?? 0), 0),
-    },
-    { headers: { "cache-control": "no-store" } },
-  );
+
+  /*
+   * Every round leaves a trace, including the ones that do nothing.
+   *
+   * This product promises a customer that it runs their tests daily and tells
+   * them the day one breaks. The round was scheduled, the mechanism had ten
+   * integration tests, and nothing recorded that it had happened -- so a round
+   * that found no work, a round that threw, and a scheduler that never fired
+   * were indistinguishable after the hour of request logs expired. The
+   * question "has this ever run in production?" had no way to be answered on
+   * 2026-11-29, which is how this came to be written.
+   */
+  const startedAt = Date.now();
+  const store = roundStore();
+  try {
+    // Leave a margin under the function limit to write the last result.
+    const outcome = await runDueLiveChecks({ budgetMs: 240_000 });
+    const checked = outcome.rounds.reduce((total, round) => total + (round.summary?.checked ?? 0), 0);
+
+    await recordLiveCheckRound(
+      {
+        at: new Date().toISOString(),
+        due: outcome.due,
+        taken: outcome.taken,
+        ran: outcome.ran,
+        checked,
+        ms: Date.now() - startedAt,
+      },
+      store,
+    );
+
+    return NextResponse.json(
+      {
+        due: outcome.due,
+        // What this invocation took of them, so a backlog is visible rather
+        // than looking like a finished round.
+        taken: outcome.taken,
+        ran: outcome.ran,
+        checked,
+      },
+      { headers: { "cache-control": "no-store" } },
+    );
+  } catch (error) {
+    /*
+     * A round that threw is the most important one to record, and the only
+     * one that previously vanished completely. The message only: a stack
+     * trace in an operational record is how provider detail leaks into a
+     * place nobody is guarding.
+     */
+    await recordLiveCheckRound(
+      {
+        at: new Date().toISOString(),
+        due: 0,
+        taken: 0,
+        ran: 0,
+        checked: 0,
+        ms: Date.now() - startedAt,
+        error: error instanceof Error ? error.message.slice(0, 200) : "unknown failure",
+      },
+      store,
+    );
+    throw error;
+  }
 }
