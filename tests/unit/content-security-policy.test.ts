@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   clerkFrontendApiOrigin,
   clerkScriptOrigins,
-  configuredReportOrigin,
   contentSecurityPolicy,
   cspMode,
   cspResponseHeaders,
@@ -188,33 +187,29 @@ describe("which header carries it", () => {
     expect(keys({ ...production, CSP_MODE: "enforced" })).toContain("Content-Security-Policy");
   });
 
-  it("points report-to at this deployment, or at nothing at all", () => {
+  it("sends one header, and names a report endpoint that cannot point elsewhere", () => {
     /*
-     * The bug this was written for. The site-address helper falls back to the
-     * production domain so a missing variable never puts a localhost link in
-     * a shared card -- and on a dev server that produced
-     * `pwg-csp="https://playwrightgen.com/api/csp-report"`, which would have
-     * posted every local and Preview violation into production's store,
-     * mixed in with real visitors' and unseparable afterwards.
+     * `report-to` and `Reporting-Endpoints` were both sent until this was
+     * tested on production: a violation fired on /generator and no request
+     * to the endpoint followed in ninety seconds, because where Chrome sees
+     * `report-to` it stops honouring `report-uri`. The deprecated directive
+     * that delivers beats the current one that does not.
+     *
+     * The relative form is also the safe one. The absolute URL the Reporting
+     * API needs was built from the site-address helper, which falls back to
+     * the production domain -- so on a dev server it pointed local and
+     * Preview violations straight into production's store.
      */
-    expect(configuredReportOrigin({ NEXT_PUBLIC_APP_URL: "http://localhost:3000" })).toBeNull();
-    expect(configuredReportOrigin({})).toBeNull();
-    expect(configuredReportOrigin({ NEXT_PUBLIC_APP_URL: "https://playwrightgen.com/" })).toBe(
-      "https://playwrightgen.com",
-    );
+    const headers = cspResponseHeaders({ ...production, NEXT_PUBLIC_APP_URL: "http://localhost:3000" });
+    expect(headers).toHaveLength(1);
+    expect(headers.map((header) => header.key)).not.toContain("Reporting-Endpoints");
+    expect(headers[0].value).toContain(`report-uri ${CSP_REPORT_PATH}`);
+    expect(headers[0].value).not.toContain("report-to");
 
-    const local = cspResponseHeaders({ ...production, NEXT_PUBLIC_APP_URL: "http://localhost:3000" });
-    expect(local.map((header) => header.key)).not.toContain("Reporting-Endpoints");
-    // And no directive naming an endpoint the response never defined.
-    expect(local[0].value).not.toContain("report-to");
-    expect(local[0].value).toContain(`report-uri ${CSP_REPORT_PATH}`);
-
+    // And the same wherever it is deployed: no absolute address to get wrong.
     const deployed = cspResponseHeaders(production);
-    expect(deployed.find((header) => header.key === "Reporting-Endpoints")?.value).toBe(
-      `pwg-csp="https://playwrightgen.com${CSP_REPORT_PATH}"`,
-    );
-    expect(deployed.find((header) => header.key.startsWith("Content-Security"))?.value).toContain(
-      "report-to pwg-csp",
-    );
+    expect(deployed).toHaveLength(1);
+    expect(deployed[0].value).not.toContain("report-to");
+    expect(deployed[0].value).not.toContain("https://playwrightgen.com/api/csp-report");
   });
 });

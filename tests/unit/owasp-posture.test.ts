@@ -201,42 +201,29 @@ describe("A02: the headers the page says are sent", () => {
     }
   });
 
-  it("names a report endpoint that exists, and an absolute one for the Reporting API", async () => {
+  it("names a report endpoint that exists, and only one that cannot point elsewhere", async () => {
     /*
-     * A policy whose reports go nowhere is the failure mode this whole step
-     * exists to avoid: it looks observed and is not. So the directive has to
-     * name a route that is actually in the app, and `Reporting-Endpoints`
-     * has to carry an absolute URL, which is the one part of the spec that
-     * silently drops a relative value.
+     * A policy whose reports go nowhere is the failure this whole step exists
+     * to avoid: it looks observed and is not. So the directive has to name a
+     * route that is actually in the app.
+     *
+     * It must be the relative one, and only that one. `report-to` was sent
+     * alongside it until production showed it delivering nothing -- where
+     * Chrome sees `report-to` it stops honouring `report-uri`. The absolute
+     * URL the Reporting API needs was also built from the site-address
+     * helper, which falls back to the production domain, so on a dev server
+     * it aimed local violations at production's store.
      */
     const rules = await nextConfig.headers!();
     const headers = rules.flatMap((rule) => rule.headers);
     const policy = headers.find((header) => header.key.startsWith("Content-Security-Policy"));
-    const reporting = headers.find((header) => header.key === "Reporting-Endpoints");
 
-    // The relative one is always there: it is same-origin by construction
-    // and so is right in development, in Preview and in production alike.
     expect(policy?.value).toContain(`report-uri ${CSP_REPORT_PATH}`);
+    expect(policy?.value).not.toContain("report-to");
+    expect(headers.map((header) => header.key)).not.toContain("Reporting-Endpoints");
     expect(statSync(join("app", CSP_REPORT_PATH.replace(/^\//, ""), "route.ts")).isFile()).toBe(
       true,
     );
-
-    /*
-     * `report-to` is conditional, and the condition is the point: it needs an
-     * absolute URL, and the site-address helper falls back to the production
-     * domain when none is configured -- which on a dev server would have sent
-     * local violations into production's store. So the two must agree. A
-     * directive naming an endpoint the response never defined is the failure
-     * this pins down, in whichever environment the suite runs.
-     */
-    const namesEndpoint = /report-to (\S+)/.exec(policy?.value ?? "");
-    if (reporting) {
-      expect(reporting.value).toMatch(/^[a-z-]+="https:\/\/[^"]+\/api\/csp-report"$/);
-      expect(namesEndpoint?.[1]).toBeTruthy();
-      expect(reporting.value.startsWith(`${namesEndpoint?.[1]}=`)).toBe(true);
-    } else {
-      expect(namesEndpoint).toBeNull();
-    }
   });
 });
 

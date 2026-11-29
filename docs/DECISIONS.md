@@ -902,6 +902,18 @@ found that the connect button was a `<Link>` to an API route, so the framework
 prefetched it: signing a setup state and following an off-site redirect
 because somebody scrolled past a button.
 
+The reporting channel took a correction after it shipped. Sending both
+`report-uri` and `report-to` is the usual advice, because Firefox and Safari
+honour the first and Chrome prefers the second -- but where Chrome sees
+`report-to` it stops honouring `report-uri`, and on production a violation
+fired on /generator with no request to the endpoint in ninety seconds. The
+endpoint was never the problem: both report shapes posted at it by hand return
+204 and are counted. So the deprecated directive that demonstrably delivers
+beats the current one that demonstrably does not, and `Reporting-Endpoints`
+went with it -- which also removed the only part of this needing an absolute
+URL, and so the only part that could ever aim one deployment's violations at
+another's store.
+
 One violation remains and is explained rather than silenced: Zod calls
 `Function("")` inside a try/catch to decide whether it may JIT-compile
 validators, and falls back when that throws. Proved by running a real

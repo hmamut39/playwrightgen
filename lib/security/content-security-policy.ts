@@ -59,9 +59,6 @@ import type { ResponseHeader } from "./response-headers";
 /** Where a violating browser sends its report. */
 export const CSP_REPORT_PATH = "/api/csp-report";
 
-/** The name tying the `report-to` directive to the `Reporting-Endpoints` header. */
-const REPORT_ENDPOINT_NAME = "pwg-csp";
-
 export type PolicySource = Readonly<Record<string, string | undefined>>;
 
 /**
@@ -239,54 +236,52 @@ export function contentSecurityPolicy(source: PolicySource): string {
   const upgrade = cspMode(source) === "enforced" ? "upgrade-insecure-requests; " : "";
 
   /*
-   * Both report channels, because browsers disagree about which they honour:
-   * `report-uri` is deprecated and is what Firefox and Safari send,
-   * `report-to` is current and is what Chrome prefers. Sending one would mean
-   * measuring only part of the audience.
+   * `report-uri` alone, and this was the other way round until it was tested
+   * on production.
+   *
+   * The reasoning for sending both was that browsers disagree: `report-uri`
+   * is deprecated and is what Firefox and Safari send, `report-to` is current
+   * and is what Chrome prefers. It is also wrong, because where Chrome sees
+   * `report-to` it stops honouring `report-uri` -- and nothing arrived.
+   *
+   * Measured, in this order. With `report-uri` alone, a real browser's
+   * violations reached the endpoint and were counted, twice, which is how two
+   * genuine faults were found. With both directives sent from production, a
+   * violation fired on /generator and no request to the endpoint followed in
+   * ninety seconds, and nothing was counted. The endpoint itself is not the
+   * problem: posting both report shapes at it by hand returns 204 and both
+   * are counted.
+   *
+   * So the deprecated directive that demonstrably delivers beats the current
+   * one that demonstrably does not. A reporting channel that reports nothing
+   * is worse than none, because the silence reads as agreement -- which is
+   * the exact trap `npm run csp:reports` prints a warning about.
    */
-  return `${rendered}; ${upgrade}report-uri ${CSP_REPORT_PATH}; report-to ${REPORT_ENDPOINT_NAME}`;
+  return `${rendered}; ${upgrade}report-uri ${CSP_REPORT_PATH}`;
 }
 
 /**
- * Whether this deployment knows its own public address.
+ * The header that carries it.
  *
- * `Reporting-Endpoints` takes an absolute URL, and the site helper falls back
- * to the production domain so that a missing variable never puts a localhost
- * link in a shared card. That fallback is right for a share card and wrong
- * here: the first run of this on a dev server sent
- * `pwg-csp="https://playwrightgen.com/api/csp-report"`, which would have had
- * every local and Preview violation posted into production's store, mixed in
- * with real visitors' and impossible to separate afterwards.
+ * One header, and no `Reporting-Endpoints`. That header exists to name the
+ * endpoint `report-to` refers to, and `report-to` was removed above because
+ * it did not deliver. Sending it alone would name an endpoint no directive
+ * refers to.
  *
- * So `report-to` is only sent when an address was actually configured.
- * Everywhere else the relative `report-uri` carries it, which is same-origin
- * by construction and cannot point at somebody else's deployment.
+ * Worth recording what the pairing cost, because it was nearly shipped: the
+ * absolute URL `Reporting-Endpoints` requires was built from the site-address
+ * helper, which falls back to the production domain so a missing variable
+ * never puts a localhost link in a shared card. On a dev server that produced
+ * `pwg-csp="https://playwrightgen.com/api/csp-report"` -- every local and
+ * Preview violation posted into production's store, mixed in with real
+ * visitors' and unseparable afterwards. The relative `report-uri` has no such
+ * failure mode: it is same-origin by construction and cannot point at another
+ * deployment.
  */
-export function configuredReportOrigin(source: PolicySource): string | null {
-  const configured = source.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
-  if (!configured || /localhost|127\.0\.0\.1/.test(configured)) return null;
-  try {
-    return new URL(configured).origin;
-  } catch {
-    return null;
-  }
-}
-
-/** The headers that carry it. */
 export function cspResponseHeaders(source: PolicySource): ResponseHeader[] {
   const key =
     cspMode(source) === "enforced"
       ? "Content-Security-Policy"
       : "Content-Security-Policy-Report-Only";
-  const origin = configuredReportOrigin(source);
-  const policy = contentSecurityPolicy(source);
-  if (!origin) {
-    // No `report-to` directive either, so a browser is never told about an
-    // endpoint name this response does not define.
-    return [{ key, value: policy.replace(`; report-to ${REPORT_ENDPOINT_NAME}`, "") }];
-  }
-  return [
-    { key: "Reporting-Endpoints", value: `${REPORT_ENDPOINT_NAME}="${origin}${CSP_REPORT_PATH}"` },
-    { key, value: policy },
-  ];
+  return [{ key, value: contentSecurityPolicy(source) }];
 }

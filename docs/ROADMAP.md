@@ -94,6 +94,15 @@ genuine `npm audit` failures, closed by the commit after each.
   local and Preview violation would have landed in production's store, mixed
   in with real visitors' and unseparable afterwards.
 
+  **The reporting channel was wrong on the first deploy, and production said
+  so.** Sending `report-uri` and `report-to` together is the usual advice --
+  Firefox and Safari honour one, Chrome prefers the other. But where Chrome
+  sees `report-to` it stops honouring `report-uri`: a violation fired on
+  /generator and nothing reached the endpoint in ninety seconds. The endpoint
+  was fine, proved by posting both report shapes at production by hand and
+  watching them counted. `report-uri` alone is what delivers, so that is what
+  is sent now.
+
   Console silence is not evidence, either. Under enforcement Chromium logged
   nothing at all for the blocked eval, because the code catches it -- so the
   first check, which watched the console, reported a clean page while a
