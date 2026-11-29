@@ -3390,6 +3390,33 @@ January has that rate, and it costs nothing but attention. It is first because
 everything else is a guess about what a stranger meets, and this is a
 measurement of it.
 
+### 1c. First walk of the signed-in workspace (2026-11-29)
+
+Every walk before this was the free tools, which need no account, so the path
+a January trial user actually takes had never been used by anybody who did
+not already know where everything was. Run on a local production build
+against the development Clerk instance, with a brand-new person created and
+then deleted again so nothing lands in the real one.
+
+The flow itself holds up. Sign in with no workspace lands on /onboarding
+("One quick step"), naming one lands on an empty Projects page whose "START
+HERE" card lays out four steps, and creating a project with a page goes
+straight into planning that page's tests. A new person is told what to do at
+every screen.
+
+One fault. The corner beside your own avatar printed the workspace name, so
+the workspace name was on screen three times and the one question that corner
+answers needed a click. It matters here because approval turns on identity,
+and somebody evaluating with two accounts could not tell which they were in.
+
+**The sign-up form itself is still unwalked**, deliberately: it is Clerk's UI
+behind Cloudflare's bot challenge, so walking it measures Clerk rather than
+this product. Worth knowing that a real stranger meets that challenge before
+they meet anything here.
+
+**Next walk starts at step 2 of that card:** tick the tests, watch one
+proved, approve it. The walk reached planning and stopped there.
+
 ### 1b. Walk on 2026-11-29 (saucedemo.com, a page behind a sign-in)
 
 Fifteen days after the last one, against the weekly rule. Walked the home
