@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 
-import { createClerkClient } from "@clerk/backend";
 import { expect, test } from "@playwright/test";
+
+import { newPerson, removePerson, signIn } from "./walker";
 
 /**
  * The first hour of somebody who has just made an account.
@@ -29,49 +30,6 @@ import { expect, test } from "@playwright/test";
  * person belongs.
  */
 
-const required = (name: string): string => {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} is required for the workspace walk.`);
-  return value;
-};
-
-const clerkClient = createClerkClient({ secretKey: required("CLERK_SECRET_KEY") });
-
-/** Synthetic, and Clerk's development instances accept the +clerk_test form. */
-const identifier = () => `walk-${randomUUID().slice(0, 8)}+clerk_test@example.com`;
-
-type Walker = { userId: string; identifier: string };
-
-async function newPerson(): Promise<Walker> {
-  const address = identifier();
-  const created = await clerkClient.users.createUser({
-    emailAddress: [address],
-    password: `Walk-${randomUUID()}-aA1!`,
-    skipPasswordChecks: true,
-  });
-  return { userId: created.id, identifier: address };
-}
-
-/**
- * Removes the person and everything they made.
- *
- * The organization outlives the user, so deleting only the user leaves a
- * workspace behind holding its slug — which is how a second run of this walk
- * landed on `northwind-qa-y1dt` instead of `northwind-qa`. A suite that
- * accumulates workspaces stops resembling a new person's, which is the one
- * thing it exists to be.
- */
-async function removePerson(walker: Walker): Promise<void> {
-  const organizations = await clerkClient.users
-    .getOrganizationMembershipList({ userId: walker.userId, limit: 20 })
-    .then((list) => list.data.map((row) => row.organization.id))
-    .catch(() => [] as string[]);
-  for (const organizationId of organizations) {
-    await clerkClient.organizations.deleteOrganization(organizationId).catch(() => {});
-  }
-  await clerkClient.users.deleteUser(walker.userId).catch(() => {});
-}
-
 test.describe("the first hour of a new account", () => {
   test("from signing in to a test proved on a real page", async ({ page }) => {
     // The planning and proving steps each call a model and open a browser.
@@ -79,14 +37,7 @@ test.describe("the first hour of a new account", () => {
 
     const walker = await newPerson();
     try {
-      // A ticket rather than the form: the form is Clerk's, behind a bot
-      // challenge, and the ticket is the same door invitations already use.
-      const ticket = await clerkClient.signInTokens.createSignInToken({
-        userId: walker.userId,
-        expiresInSeconds: 600,
-      });
-      await page.goto(`/sign-in?__clerk_ticket=${ticket.token}`);
-      await page.waitForTimeout(5_000);
+      await signIn(page, walker);
 
       await test.step("a person with no workspace is asked for one", async () => {
         await page.goto("/workspace");
