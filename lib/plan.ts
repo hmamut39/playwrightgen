@@ -43,7 +43,21 @@ export const PRO_PLAN = {
   features: [
     "60 AI operations per day, shared across the workspace",
     "CI result ingestion with traces, screenshots and video",
-    "Automatic failure analysis on every failed run",
+    /*
+     * "on every failed run" until 2026-12-05, which was not true and was
+     * generous to us in the one moment a customer is paying closest attention.
+     * `analyzeReportedFailures` takes `summary.failures.slice(0, 3)`, bounded
+     * deliberately: a suite that turns entirely red would otherwise bill for
+     * one analysis per test, and the first few failures in a broken run almost
+     * always share a cause.
+     *
+     * So the limit is real, defensible and was simply unsaid. A team whose
+     * suite goes red with thirty failures, told they would all be analyzed,
+     * finds three -- and the sentence that oversold it is the reason they stop
+     * trusting the rest of the page. The number is in the copy now, and
+     * `tests/unit/plan-claims.test.ts` fails if the two ever disagree.
+     */
+    "Automatic failure analysis on the first 3 failures CI reports, the rest on request",
     "Release evidence reports you can print or attach to a ticket",
     "Immutable requirement, test case and run history",
     "Team roles: members write, leads approve, nobody approves their own work",

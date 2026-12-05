@@ -32,6 +32,50 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### The pricing page oversold one feature
+
+- **"Automatic failure analysis on every failed run" was not true**
+  (2026-12-05): `analyzeReportedFailures` takes the first three failures of a
+  CI delivery and leaves the rest. The bound is deliberate and well argued --
+  a suite that turns entirely red would otherwise bill for one analysis per
+  test, and those failures almost always share a cause. The limit was never
+  the problem; not saying so was.
+
+  A team whose suite goes red with thirty failures, told all of them would be
+  analyzed, finds three, in the exact moment they are deciding whether to
+  trust the product -- and the sentence that oversold one feature is why they
+  stop believing the rest of the page. It now reads "on the first 3 failures
+  CI reports, the rest on request".
+
+  The numbers audit two hours earlier had checked $19, 60 AI operations a day,
+  5 free generations, 180 days and the trial length, and found them all sound.
+  It missed this because it is not a number: "every" is a quantifier in prose,
+  and the audit was reading for digits. Found instead while tracing the
+  automatic-analysis path to decide what to walk next.
+
+  `tests/unit/plan-claims.test.ts` now ties every quantified promise on that
+  page to the constant enforcing it, and refuses the words "every failure"
+  outright -- a line reading "every failed run (3 at a time)" would pass a
+  number check and still mislead. Mutated both ways: restoring the old
+  sentence fails it, and raising the limit while leaving the copy fails it.
+
+### Not done, and why rather than quietly
+
+- **Repository import has no browser walk, deliberately** (2026-12-05): every
+  form on that page, including "connect public evidence by URL", is gated
+  behind an active GitHub installation, and the public-repository path still
+  requires an installation row. A freshly provisioned walker's organization
+  has none, so a walk could only reach the feature by inserting the
+  installation itself -- mocking the one thing the feature *is*.
+
+  Such a test would pass on a build where connecting GitHub is completely
+  broken, and would be counted as coverage of the first thing a DevOps
+  reviewer presses. Doing it properly needs a GitHub App installed on a test
+  account and its credentials as repository secrets: a real cost, worth paying
+  deliberately rather than approximating. Failure Intelligence is walkable by
+  contrast, but calls a model, so it belongs in the nightly `@spends` group.
+
+
 ### The signed-in walk finally runs in CI
 
 - **It was written to run there and never did** (2026-12-05): `tests/workspace`

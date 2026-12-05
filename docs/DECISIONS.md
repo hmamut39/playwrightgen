@@ -1239,3 +1239,57 @@ delivery leaves behind, and the product recovers it on the first page the
 colleague opens; a test that seeded the row itself would pass on a build where
 that recovery is broken, which would lock a genuinely invited teammate out
 with no way to fix it from inside the product.
+
+## 063 — A feature claim is a number too, and this one oversold
+
+**Decision:** The Team plan's "Automatic failure analysis on every failed run"
+now reads "on the first 3 failures CI reports, the rest on request", which is
+what `analyzeReportedFailures` does. `tests/unit/plan-claims.test.ts` ties
+every quantified promise on the pricing page to the constant that enforces it,
+and refuses the words "every failure" outright.
+
+**Reason:** `analyzeReportedFailures` takes `summary.failures.slice(0,
+AUTO_ANALYSIS_LIMIT)` -- three. The bound is deliberate and well argued in its
+own comment: a suite that turns entirely red would otherwise bill for one
+analysis per test, and the first few failures in a broken run almost always
+share a cause. The limit is not the problem. Not saying so was.
+
+A team whose suite goes red with thirty failures, told on the pricing page
+that all of them would be analyzed, finds three -- in the exact moment they
+are deciding whether to trust the product. And the sentence that oversold one
+feature is the reason they stop believing the rest of the page.
+
+This was missed by the numbers audit two hours earlier, which checked $19, 60
+AI operations a day, 5 free generations, 180 days, and the trial length, and
+found them all sound. It was missed because it is not a number: "every" is a
+quantifier in prose, and the audit was looking for digits. Found instead while
+reading the automatic-analysis path to decide what to walk next -- not by
+anything failing, which is why the test now exists.
+
+The test refuses the wording as well as checking the figure, because a line
+reading "every failed run (3 at a time)" would satisfy a number check and
+still mislead. Mutated both ways: restoring the old sentence fails it, and
+raising `AUTO_ANALYSIS_LIMIT` while leaving the copy alone fails it too.
+
+## 064 — Repository import cannot be walked honestly, and that is written down rather than faked
+
+**Decision:** No browser walk is added for Repository import. The reason is
+recorded here and in the roadmap instead.
+
+**Reason:** Every form on the Repositories page, including "Connect public
+evidence by URL", is gated behind `activeInstallations.length`, and
+`connectVerifiedPublicGitHubRepository` requires a `gitHubInstallationId` row.
+A freshly provisioned walker's organization has no GitHub installation, so a
+walk could only reach any of it by inserting an installation row itself --
+which is mocking the one thing the feature is: whether a customer can connect
+GitHub and have it verified live.
+
+A test that seeds the installation would pass on a build where installation is
+completely broken. That is worse than no test, because it would be counted as
+coverage of the feature a DevOps reviewer presses first. Covering it properly
+needs a GitHub App installed on a test account and its credentials as
+secrets -- a real cost, worth paying deliberately rather than by accident, and
+not something to approximate in the meantime.
+
+Failure Intelligence is walkable by contrast, but it calls a model, so it
+belongs in the `@spends` group that runs nightly rather than on every push.
