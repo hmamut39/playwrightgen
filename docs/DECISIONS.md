@@ -1028,3 +1028,35 @@ than the 401 recorded earlier, too -- the earlier note had sent a request with
 a valid organization slug, mine sent an empty body, so schema validation
 answered first. Both are correct about different requests; only one was written
 down.
+
+## 057 — A published promise may not depend on traffic the product does not have
+
+**Decision:** The waitlist's 180-day retention is pruned from the daily
+scheduled round as well as from the signup route, and the window, the key and
+the prune live in one module that both import. A test asserts the number in
+code matches the number on /privacy.
+
+**Reason:** /privacy tells a visitor their address "expires after 180 days".
+The mechanism was real and correct -- the signup route dropped anything older
+by score before adding -- but it was the only thing that pruned. So the
+promise held exactly as long as people kept signing up, and decayed fastest
+during a quiet month, which for a pre-launch product is every month. Nothing
+failed; this came out of re-reading the numbers this product states about
+itself and checking each against the code.
+
+Redis sorted-set members cannot carry their own expiry, so something has to do
+this on a clock. A scheduler already runs daily, which makes the fix a call
+rather than new infrastructure.
+
+Two details are deliberate. The prune is caught at the call site, because a
+retention sweep is not what that endpoint is for and a briefly unreachable
+Redis must not cost a customer the daily test run they are paying for. And the
+count is returned in the response, because a retention promise nobody can
+count is one nobody can check -- the same reasoning that put a reader behind
+the CSP reports in 054.
+
+The test that matters most is not the arithmetic one. It reads /privacy and
+asserts the page and the constant agree, because the failure worth catching is
+somebody tightening the window in code while the page keeps promising the old
+one. Mutated three ways before being believed: removing the scheduled call,
+removing the catch, and changing the constant alone each fail it.

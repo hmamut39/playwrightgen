@@ -32,6 +32,33 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### Numbers this product states about itself
+
+- **The 180 days on /privacy only happened if somebody signed up**
+  (2026-12-05): re-reading each published number against the code rather than
+  waiting for something to break. The home page's "usually under a minute"
+  survived the check -- measured end to end on production at 36 seconds, from
+  pressing the button to the last answer, with the draft at 22s and the live
+  run at 35s. The retention promise did not.
+
+  `/privacy` says a waitlist address expires after 180 days. The prune was
+  real and correct, and ran only on the signup path -- so the promise held
+  while people kept arriving and decayed during a quiet month, which is every
+  month before launch. It now runs from the daily round too, caught so that a
+  briefly unreachable Redis cannot cost a customer their daily test run, and
+  a test asserts the number in code still matches the number on the page.
+
+  Worth recording how the measurement itself went wrong twice first, because
+  both were plausible and both were quotable. Waiting for on-screen text
+  matching "checks" or "passed" returned 0.6 seconds -- it had matched the
+  generator page's own static explanation, timing the page loading rather than
+  the product working. Waiting for API responses to go quiet returned 2.5
+  seconds, because the generation request is in flight for twenty-odd seconds
+  and a response listener sees nothing at all while it is, so silence read as
+  finished. Only counting requests *in flight* separates "nothing is
+  happening" from "something slow is happening". Both mistakes are written
+  into the script.
+
 ### The code that was kept just in case
 
 - **1,449 lines nothing could call, and the flag that could wake them**

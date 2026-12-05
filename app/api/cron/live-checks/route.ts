@@ -6,6 +6,10 @@ import { NextResponse } from "next/server";
 import { validateRedisEnvironment } from "@/lib/env";
 import { recordLiveCheckRound, type RoundStore } from "@/lib/operations/live-check-rounds";
 import { runDueLiveChecks } from "@/lib/services/live-checks";
+import {
+  pruneExpiredWaitlist,
+  type WaitlistPruneStore,
+} from "@/lib/services/waitlist-retention";
 
 export const runtime = "nodejs";
 // A round runs each due project's approved automation in a remote browser.
@@ -34,13 +38,13 @@ function authorized(request: Request) {
  * function of its store, and so a missing Redis configuration means no
  * history rather than a failed round.
  */
-function roundStore(): RoundStore | null {
+function roundStore(): (RoundStore & WaitlistPruneStore) | null {
   try {
     const config = validateRedisEnvironment();
     return new Redis({
       url: config.UPSTASH_REDIS_REST_URL,
       token: config.UPSTASH_REDIS_REST_TOKEN,
-    }) as unknown as RoundStore;
+    }) as unknown as RoundStore & WaitlistPruneStore;
   } catch {
     return null;
   }
@@ -64,6 +68,25 @@ export async function GET(request: Request) {
    */
   const startedAt = Date.now();
   const store = roundStore();
+
+  /*
+   * The published retention, enforced on a clock rather than on a signup.
+   *
+   * /privacy says a waitlist address expires after 180 days. Until now the
+   * only thing that pruned was the signup route, so a quiet month left
+   * records past the date they were promised to go -- the promise was weakest
+   * exactly when signups were thinnest. This is the round that runs anyway.
+   *
+   * Deliberately before the checks and deliberately unable to stop them: a
+   * retention sweep is not what this endpoint is for, and a Redis that is
+   * briefly unreachable must not cost a customer their daily test run. It is
+   * recorded rather than swallowed silently.
+   */
+  let pruned: number | null = null;
+  if (store) {
+    pruned = await pruneExpiredWaitlist(store).catch(() => null);
+  }
+
   try {
     // Leave a margin under the function limit to write the last result.
     const outcome = await runDueLiveChecks({ budgetMs: 240_000 });
@@ -89,6 +112,8 @@ export async function GET(request: Request) {
         taken: outcome.taken,
         ran: outcome.ran,
         checked,
+        // A retention promise nobody can count is one nobody can check.
+        waitlistPruned: pruned,
       },
       { headers: { "cache-control": "no-store" } },
     );

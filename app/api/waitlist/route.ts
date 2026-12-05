@@ -13,12 +13,15 @@ import {
 import { providerFailureReason } from "@/lib/ai/provider-availability";
 import { publicAiClientFingerprint } from "@/lib/operations/public-ai-guard";
 import { createOperationalResponder } from "@/lib/operations/webhook-telemetry";
+import {
+  pruneExpiredWaitlist,
+  WAITLIST_KEY,
+  type WaitlistPruneStore,
+} from "@/lib/services/waitlist-retention";
 
 export const runtime = "nodejs";
 
 const MAX_REQUEST_BYTES = 2_048;
-const RETENTION_DAYS = 180;
-const WAITLIST_KEY = "playwrightgen:waitlist:v2";
 const emailSchema = z.string().trim().toLowerCase().email().max(320);
 
 type WaitlistStore = {
@@ -31,8 +34,7 @@ type WaitlistStore = {
     key: string,
     item: { member: string; score: number },
   ): Promise<number | null>;
-  zremrangebyscore(key: string, min: number, max: number): Promise<number>;
-};
+} & WaitlistPruneStore;
 
 type WaitlistDependencies = {
   createStore(config: { token: string; url: string }): WaitlistStore;
@@ -125,11 +127,9 @@ export async function handleWaitlistRequest(
     }
 
     const now = dependencies.now();
-    await store.zremrangebyscore(
-      WAITLIST_KEY,
-      0,
-      now - RETENTION_DAYS * 24 * 60 * 60 * 1_000,
-    );
+    // Still pruned on the way in, as it always was. The daily round covers
+    // the quiet stretches where nobody signs up at all.
+    await pruneExpiredWaitlist(store, now);
     const added =
       (await store.zadd(WAITLIST_KEY, {
         score: now,
