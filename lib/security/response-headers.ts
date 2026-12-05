@@ -13,14 +13,16 @@
  * full path of a workspace page -- organization, project and artifact ids --
  * to whatever a person clicked through to.
  *
- * A Content-Security-Policy was added on 2026-11-29, in report-only mode,
- * from the measurement in `./content-security-policy.ts`. It is the one
- * header here that can break sign-in for everybody at once, so it reports
- * before it enforces and the posture on /about says which of the two it is
- * currently doing.
+ * A Content-Security-Policy was added on 2026-11-29 report-only, from the
+ * measurement in `./content-security-policy.ts`, and enforced on 2026-12-05
+ * once real browsers had disagreed with it in public. It is the one header
+ * here that can break sign-in for everybody at once, which is why the two
+ * auth paths still report -- see `CSP_OBSERVED_PATHS`. The posture on /about
+ * says which of the two each part of the site is doing, and a test holds it
+ * to that.
  */
 
-import { cspResponseHeaders } from "./content-security-policy";
+import { CSP_OBSERVED_PATHS, cspResponseHeaders } from "./content-security-policy";
 
 export type ResponseHeader = { key: string; value: string };
 
@@ -61,11 +63,44 @@ export const SECURITY_HEADERS: ResponseHeader[] = [
 export function securityHeaderRules(
   source: Readonly<Record<string, string | undefined>> = process.env,
 ) {
+  /*
+   * `sign-in` and `sign-up` are excluded from the first rule and carried by
+   * the second, rather than matched by both. Two matching rules would send two
+   * Content-Security-Policy headers, and a browser given two intersects them
+   * -- so the enforced one would apply anyway and the whole exception would
+   * silently do nothing. The negative lookahead is what makes the groups
+   * disjoint, and both sources are built from the same constant so that
+   * adding a path cannot exclude it from one rule without covering it in the
+   * other -- which would be the no-headers-at-all hole described below.
+   * `tests/unit/owasp-posture.test.ts` holds every path to matching exactly
+   * one of these rules, using the framework's own compiled matcher.
+   */
+  const observed = CSP_OBSERVED_PATHS.map((path) => path.replace(/^\//, "")).join("|");
+  /*
+   * `(?:$|/)` is load-bearing. Without it the lookahead excludes any path
+   * merely starting with the text -- `/sign-up-waitlist` -- while the second
+   * rule matches only the exact segment, so such a page would fall through
+   * both rules and ship with no security headers at all: no policy, no
+   * nosniff, no frame protection, and nothing to notice it. There is no route
+   * like that today, which is the point: this is the kind of hole that opens
+   * when somebody adds one.
+   */
+  const boundary = `(?:${observed})(?:$|/)`;
+
   return [
   {
-    // Everything except the framework's own paths.
-    source: "/((?!_next/).*)",
+    // Everything except the framework's own paths and the observed ones.
+    source: `/((?!_next/|${boundary}).*)`,
     headers: [...SECURITY_HEADERS, ...cspResponseHeaders(source)],
+  },
+  {
+    /*
+     * The sign-in and sign-up paths, and everything under them -- Clerk routes
+     * its own steps there, so `/sign-in/client-trust` and `/sign-in/factor-one`
+     * have to be covered by the same exception as `/sign-in` itself.
+     */
+    source: `/:path(${observed})/:rest*`,
+    headers: [...SECURITY_HEADERS, ...cspResponseHeaders(source, "observed")],
   },
   {
     /*

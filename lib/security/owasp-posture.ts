@@ -35,7 +35,7 @@ export const OWASP_SOURCE = "https://top10.owasp.org/2025/";
  * document is a claim about the outside world, and the eleventh edition will
  * arrive without telling this repository.
  */
-export const OWASP_CHECKED_ON = "2026-11-29";
+export const OWASP_CHECKED_ON = "2026-12-05";
 
 export type PostureItem = {
   /** The official identifier, exactly as the 2025 list writes it. */
@@ -65,10 +65,11 @@ export const OWASP_POSTURE: PostureItem[] = [
     inPlace: [
       "Responses carry nosniff, a referrer policy that sends only the origin to other sites, frame protection, and a permissions policy that denies camera, microphone and location outright.",
       "The platform sends HTTP Strict Transport Security with a two-year max-age, checked from outside rather than assumed.",
-      "Where the browser may fetch from is now written down as a policy and sent with every page, and the addresses in it are read from this deployment's own configuration rather than copied into the code, so development, Preview and production cannot drift apart. It reports and does not yet block -- see below.",
+      "Where the browser may fetch from is written down as a policy, sent with every page, and since 5 December 2026 enforced: a browser now refuses what the policy does not allow rather than only reporting it. The addresses in it are read from this deployment's own configuration rather than copied into the code, so development, Preview and production cannot drift apart.",
+      "It was enforced only after six days of reports from real traffic named nothing unexpected, and after eleven public pages, twenty signed-in pages, a real generation, the GitHub connect form and a real password sign-in were each walked against an enforcing build in more than one browser engine.",
       "Secrets live in the deployment and in CI, never in the repository; the environment is validated at startup, so a missing one fails loudly instead of silently disabling a check.",
     ],
-    gap: "A Content-Security-Policy was added on 29 November 2026 and is in report-only mode, which means it blocks nothing yet: browsers send back what it would have stopped, and this product counts those reports. It is the one header here that can break sign-in for everybody at once, so it is measured before it is switched on. It will also allow inline script when it is, because the framework sends the page's own hydration data as an inline script, so no fixed hash can cover it and the alternative -- a fresh nonce per request -- would make every page on this site dynamic. Enforced, it would stop a script loaded from any origin but this one and Clerk's, a rewritten base address, a form retargeted to another site, and script that does run sending what it reads anywhere this policy does not list. It would not stop injected inline script, and this page will say so when it is enforced rather than implying otherwise.",
+    gap: "The policy allows inline script, and that is a real limit rather than a detail: it means an injected <script> block with its code written inline is not stopped. The framework sends each page's own hydration data as an inline script whose content is the page, so no fixed hash can cover it, and the alternative -- a fresh nonce per request -- would make every page on this site dynamically rendered. What it does stop is a script loaded from any origin but this one and Clerk's, a rewritten base address that would turn inline script into full control of the page, a form retargeted to collect a password elsewhere, this product being framed by another site, and script that does run sending what it reads to an address the policy does not list. The sign-in and sign-up pages are the exception and still only report: Clerk shows a bot challenge in a frame there on signals an automated browser does not produce, so no test here has watched that frame load, and being wrong on those two pages would lock everybody out with no way in to fix it. They are enforced once reports from real sign-ins name nothing.",
   },
   {
     id: "A03:2025",

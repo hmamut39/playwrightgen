@@ -921,3 +921,63 @@ generation on an enforced build -- a draft came back with eval blocked. The
 store counts violations by kind rather than logging them, so a report that
 arrives on every page load from every visitor stays one row with a number
 beside it.
+
+## 055 — The policy is enforced everywhere except the two pages that could lock everybody out
+
+**Decision:** `cspMode` now returns `enforced` unless `CSP_MODE=report-only`
+says otherwise, so every response carries `Content-Security-Policy` and a
+browser refuses what the policy does not allow. `/sign-in` and `/sign-up`, and
+everything under them, are the exception: they send the identical policy in
+`Content-Security-Policy-Report-Only` until real sign-ins report nothing.
+Development enforces too.
+
+**Reason:** Decision 054 shipped the policy report-only and said it would be
+enforced once a real browser had disagreed with it. That evidence is in:
+
+- Six days of production reports. Four reports, three distinct, every one the
+  Zod capability probe already explained in 054. Nothing else.
+- Eleven public pages in three engines. Chromium 11/11 at 200 with six
+  findings, Firefox 11/11 with the same six, WebKit 11/11 with none -- and
+  WebKit was shown separately to be capable of reporting, because an engine
+  that never launched agrees with nothing.
+- Twenty workspace pages, a real generation, and the GitHub connect form, all
+  against an enforcing build. This is the part report-only cannot do, and it
+  is where both genuine faults in 054 came from.
+- A real password sign-in through Clerk's own form in Chromium and Firefox,
+  enforced. Every previous walk used a sign-in ticket, which skips exactly the
+  machinery a policy breaks. The form mounted, the credentials were accepted,
+  and both engines reported zero violations and zero page errors before
+  stopping at Clerk's bot-protection step.
+
+One gap survived all of that, and it decided the exception. Clerk renders its
+bot challenge in a Cloudflare frame, and in no enforced run did that frame
+appear -- whether to challenge is Clerk's server-side decision about signals an
+automated browser does not produce. `frame-src` names
+`https://challenges.cloudflare.com` because Clerk's own CSP module says it is
+needed, which is a reason to believe the line is right and not the same thing
+as having watched a browser load it.
+
+Everywhere else, a wrong directive costs a broken page and a report that says
+so. On those two pages it costs sign-in for everybody, with no way in to fix
+it -- and the owner would find out from a stranger, not from a test. So they
+keep reporting, and real visitors, who do get challenges, become the
+measurement that was missing. The policy string is byte-identical apart from
+`upgrade-insecure-requests`, so there is one list of directives and nothing to
+drift.
+
+Two faults were found building this, both by looking at output rather than by
+reasoning. Deciding enforcement in two places -- the header name in one
+function, the directive list in another -- put `upgrade-insecure-requests`
+inside a report-only header, which Chromium warns about on every load; it
+would have printed a warning in the console of every visitor to the sign-in
+page. And excluding the auth paths by prefix rather than by whole segment left
+a hole where a future `/sign-up-waitlist` would have matched neither rule and
+shipped with no security headers at all: no policy, no nosniff, no frame
+protection, and nothing to notice. `tests/unit/owasp-posture.test.ts` now
+asserts every path matches exactly one rule, using the framework's own
+compiled matcher, and both faults were confirmed to fail that test before the
+fix went back in.
+
+**Rollback:** revert this commit, or set `CSP_MODE=report-only` in the
+deployment. Either needs a build, because the mode is baked into
+`routes-manifest.json` at build time -- measured, not assumed.

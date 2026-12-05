@@ -118,25 +118,52 @@ export function clerkScriptOrigins(source: PolicySource): string[] {
 /**
  * Whether the policy is enforced or only reported.
  *
- * Report-only by default, deliberately. A policy is wrong until a real
- * browser has disagreed with it, and the cost of being wrong here is that
- * nobody can sign in. `CSP_MODE=enforced` turns it on, so Preview can enforce
- * while production still reports, without editing code.
+ * Enforced by default since 2026-12-05, and report-only before that. The
+ * default flipped because the evidence arrived, in this order:
  *
- * It is a build-time variable, not a runtime one, and that was measured
- * rather than assumed: `next build` evaluates `headers()` once and writes the
- * result into `.next/routes-manifest.json`, so starting a built server with
- * `CSP_MODE=enforced` changes nothing -- checked, and the header stayed
- * report-only. Switching modes means a new build and a deployment, which is
- * the right shape for this anyway: it is a change that wants a rollback
+ * - Six days of real production traffic reporting to `/api/csp-report`: four
+ *   reports, three distinct, every one of them the explained Zod capability
+ *   probe. Nothing else disagreed with the policy.
+ * - Eleven public pages in Chromium, Firefox and WebKit: 11/11 at 200 in each,
+ *   with the same six findings in the first two and none in the third.
+ * - Twenty workspace pages, a real generation, and the GitHub connect form,
+ *   all against an enforced local build -- which is how the two genuine faults
+ *   were found, because report-only cannot find breakage by construction.
+ * - A real credential sign-in through Clerk's own form in Chromium and
+ *   Firefox, enforced: the form mounted, the credentials were accepted, zero
+ *   violations and zero page errors.
+ *
+ * `CSP_MODE=report-only` is the way back, and it is the second line of
+ * defence: reverting this commit is the first, because the mode is a
+ * build-time variable, not a runtime one. That was measured rather than
+ * assumed -- `next build` evaluates `headers()` once and writes the result
+ * into `.next/routes-manifest.json`, so starting an already-built server with
+ * a different `CSP_MODE` changes nothing. Either way back needs a build and a
+ * deployment, which is the right shape for a change that wants a rollback
  * target.
+ *
+ * Note that development enforces too, and that is on purpose. A policy nobody
+ * is held to is a policy nobody finds the holes in: both faults above showed
+ * up only once a browser was actually refusing things.
  */
 export function cspMode(source: PolicySource): "enforced" | "report-only" {
-  return source.CSP_MODE?.trim() === "enforced" ? "enforced" : "report-only";
+  return source.CSP_MODE?.trim() === "report-only" ? "report-only" : "enforced";
 }
 
-/** The policy itself, as one header value. */
-export function contentSecurityPolicy(source: PolicySource): string {
+/**
+ * The policy itself, as one header value.
+ *
+ * `disposition` is here and not only on the header name because of what it
+ * does to `upgrade-insecure-requests` below: a directive that only acts, never
+ * reports, and that Chromium logs a warning about on every load when it
+ * arrives report-only. Deciding enforcement in two places put that warning
+ * into the console of everybody visiting /sign-in -- caught by a test diff,
+ * not by reasoning, which is the argument for one source of truth.
+ */
+export function contentSecurityPolicy(
+  source: PolicySource,
+  disposition: CspDisposition = "normal",
+): string {
   const isDevelopment = source.NODE_ENV !== "production";
   const clerkScript = clerkScriptOrigins(source);
   const clerkApi = clerkFrontendApiOrigin(source.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
@@ -233,7 +260,7 @@ export function contentSecurityPolicy(source: PolicySource): string {
    * devtools, in exchange for nothing -- the directive does not report, it
    * only acts.
    */
-  const upgrade = cspMode(source) === "enforced" ? "upgrade-insecure-requests; " : "";
+  const upgrade = isEnforced(source, disposition) ? "upgrade-insecure-requests; " : "";
 
   /*
    * `report-uri` alone, and this was the other way round until it was tested
@@ -261,6 +288,42 @@ export function contentSecurityPolicy(source: PolicySource): string {
 }
 
 /**
+ * Paths that keep reporting after everything else is enforced.
+ *
+ * One gap survived the evidence above, and it is on the only path where being
+ * wrong is unrecoverable: Clerk's bot protection renders a Cloudflare
+ * challenge in a frame, and in no run of the enforced sign-in did that frame
+ * appear. `frame-src` names `https://challenges.cloudflare.com` because
+ * Clerk's own CSP module says it needs it -- which is a good reason to believe
+ * the line is right, and not the same thing as having watched a browser load
+ * it. Whether Clerk shows the challenge is Clerk's decision, made server-side
+ * on signals an automated browser does not produce, so no amount of local
+ * testing settles it.
+ *
+ * Everywhere else, a mistake costs a broken page and a report. Here it costs
+ * sign-in for everybody, with no way in to fix it. So these paths send the
+ * same policy in the reporting header instead: any directive that would have
+ * refused the challenge arrives as a report rather than a locked door, and
+ * real visitors -- who do get challenges -- are the measurement that was
+ * missing. They move to enforcement when `npm run csp:reports` has seen real
+ * sign-ins and names nothing here.
+ *
+ * The policy string is identical, so there is one list of directives and
+ * nothing to keep in step. Only the header name differs.
+ */
+export const CSP_OBSERVED_PATHS = ["/sign-in", "/sign-up"] as const;
+
+export type CspDisposition = "normal" | "observed";
+
+/**
+ * Whether a response with this disposition enforces. The only answer to that
+ * question, so the header name and the directives inside it cannot disagree.
+ */
+function isEnforced(source: PolicySource, disposition: CspDisposition): boolean {
+  return disposition === "normal" && cspMode(source) === "enforced";
+}
+
+/**
  * The header that carries it.
  *
  * One header, and no `Reporting-Endpoints`. That header exists to name the
@@ -278,10 +341,12 @@ export function contentSecurityPolicy(source: PolicySource): string {
  * failure mode: it is same-origin by construction and cannot point at another
  * deployment.
  */
-export function cspResponseHeaders(source: PolicySource): ResponseHeader[] {
-  const key =
-    cspMode(source) === "enforced"
-      ? "Content-Security-Policy"
-      : "Content-Security-Policy-Report-Only";
-  return [{ key, value: contentSecurityPolicy(source) }];
+export function cspResponseHeaders(
+  source: PolicySource,
+  disposition: CspDisposition = "normal",
+): ResponseHeader[] {
+  const key = isEnforced(source, disposition)
+    ? "Content-Security-Policy"
+    : "Content-Security-Policy-Report-Only";
+  return [{ key, value: contentSecurityPolicy(source, disposition) }];
 }

@@ -3,8 +3,12 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+// The framework's own matcher, not a hand-rolled approximation: these sources
+// are only correct if what `next build` compiles them to is correct.
+import { pathToRegexp } from "next/dist/compiled/path-to-regexp";
+
 import nextConfig from "@/next.config";
-import { CSP_REPORT_PATH } from "@/lib/security/content-security-policy";
+import { CSP_OBSERVED_PATHS, CSP_REPORT_PATH } from "@/lib/security/content-security-policy";
 import { securityHeaderRules } from "@/lib/security/response-headers";
 import { isPublicWebAddress } from "@/lib/free-tools/public-address";
 import {
@@ -157,9 +161,65 @@ describe("A02: the headers the page says are sent", () => {
   it("covers every path but the framework's own, and still guards built assets", async () => {
     const rules = await nextConfig.headers!();
 
-    expect(rules.map((rule) => rule.source)).toEqual(["/((?!_next/).*)", "/_next/static/:path*"]);
+    expect(rules.map((rule) => rule.source)).toEqual([
+      "/((?!_next/|(?:sign-in|sign-up)(?:$|/)).*)",
+      "/:path(sign-in|sign-up)/:rest*",
+      "/_next/static/:path*",
+    ]);
+
+    /*
+     * Every path must match exactly one of these rules, and the real regexes
+     * the framework compiles are what decide that -- not the source strings,
+     * which is why this builds them the same way `next build` does.
+     *
+     * Two kinds of mistake are being held off. Matching twice sends two
+     * Content-Security-Policy headers, and a browser applies both, so the
+     * enforced one would cover the auth pages anyway and the exception would
+     * quietly do nothing. Matching neither is worse and quieter: the page
+     * ships with no policy, no nosniff and no frame protection at all. The
+     * last two paths below are that case -- they start with the excluded text
+     * without being those routes.
+     */
+    const matchers = rules.map((rule) => ({
+      source: rule.source,
+      regex: pathToRegexp(rule.source) as RegExp,
+    }));
+    const matching = (path: string) =>
+      matchers.filter((rule) => rule.regex.test(path)).map((rule) => rule.source);
+
+    const expected: Record<string, number> = {
+      "/": 0,
+      "/about": 0,
+      "/generator": 0,
+      "/workspace/acme/projects": 0,
+      "/_next/static/chunks/main.js": 2,
+    };
+    /*
+     * Derived from the constant rather than listed, so that adding an observed
+     * path is covered here the day it is added. The sub-paths matter because
+     * Clerk routes its own steps under these -- /sign-in/client-trust and
+     * /sign-in/factor-one are real pages a person lands on.
+     *
+     * The last two are the hole: paths that merely start with the excluded
+     * text. There are no routes like them today, which is the point -- if the
+     * exclusion stops being per-segment, a page like that matches no rule and
+     * ships with no security headers at all.
+     */
+    for (const path of CSP_OBSERVED_PATHS) {
+      expected[path] = 1;
+      expected[`${path}/client-trust`] = 1;
+      expected[`${path}/factor-one`] = 1;
+      expected[`${path}-waitlist`] = 0;
+      expected[`${path}x`] = 0;
+    }
+    for (const [path, rule] of Object.entries(expected)) {
+      expect({ path, rules: matching(path) }).toEqual({
+        path,
+        rules: [rules[rule].source],
+      });
+    }
     // A script served as the wrong type is where nosniff matters most.
-    expect(rules[1].headers).toEqual([{ key: "X-Content-Type-Options", value: "nosniff" }]);
+    expect(rules[2].headers).toEqual([{ key: "X-Content-Type-Options", value: "nosniff" }]);
   });
 
   it("reads its list from the one place the posture reads it from", () => {
@@ -183,21 +243,37 @@ describe("A02: the headers the page says are sent", () => {
      * notices for months.
      */
     const rules = await nextConfig.headers!();
-    const sent = rules.flatMap((rule) => rule.headers.map((header) => header.key));
+    const dispositions = rules.map((rule) => {
+      const keys = rule.headers.map((header) => header.key);
+      return {
+        enforcing: keys.includes("Content-Security-Policy"),
+        reporting: keys.includes("Content-Security-Policy-Report-Only"),
+      };
+    });
 
-    const enforcing = sent.includes("Content-Security-Policy");
-    const reporting = sent.includes("Content-Security-Policy-Report-Only");
-    expect(enforcing || reporting).toBe(true);
-    // Both at once is a real configuration, and not this one: it would mean
-    // two policies to keep in step.
-    expect(enforcing && reporting).toBe(false);
+    expect(dispositions.some((rule) => rule.enforcing || rule.reporting)).toBe(true);
+    /*
+     * Per rule, not across them. Since 5 December 2026 both headers are sent
+     * by this config -- enforced everywhere, reporting on the auth paths --
+     * and that is deliberate. What must never happen is one response carrying
+     * both, because a browser given two policies applies both, so the
+     * enforcing one would override the exception and the gap below would be a
+     * lie. The disjointness of the two sources is tested above; this holds the
+     * other half.
+     */
+    for (const rule of dispositions) {
+      expect(rule.enforcing && rule.reporting).toBe(false);
+    }
 
     const gap = item("A02:2025").gap ?? "";
-    if (reporting) {
+    expect(gap).not.toMatch(/there is no Content-Security-Policy/i);
+    if (dispositions.some((rule) => rule.reporting)) {
+      // Something still only reports, so the page has to name it rather than
+      // let a reader assume the whole site is enforced.
       expect(gap).toMatch(/report/i);
-      expect(gap).not.toMatch(/there is no Content-Security-Policy/i);
+      expect(gap).toMatch(/sign-in/i);
     } else {
-      expect(gap).not.toMatch(/report-only/i);
+      expect(gap).not.toMatch(/only report/i);
     }
   });
 

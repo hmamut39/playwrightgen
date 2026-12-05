@@ -34,6 +34,40 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ### What the browser may load, finally written down
 
+- **The policy enforced, except where being wrong is unrecoverable**
+  (2026-12-05): browsers now refuse what the policy does not allow, instead of
+  reporting it. Six days of real production traffic named nothing but the Zod
+  probe already explained -- four reports, three distinct -- and three browser
+  engines agreed across eleven public pages, with WebKit shown separately to be
+  capable of reporting at all, because an engine that never launched agrees
+  with nothing. The gate that mattered most was the last one: a real password
+  sign-in through Clerk's own form, enforced, in Chromium and Firefox. Every
+  earlier walk signed in with a ticket, which skips precisely the machinery a
+  policy breaks. The form mounted, the credentials were accepted, and both
+  engines reported zero violations and zero page errors.
+
+  One gap would not close, so it shaped the change instead of being waved
+  through. Clerk shows its bot challenge in a Cloudflare frame, and that frame
+  appeared in no run -- whether to challenge is Clerk's decision, made on
+  signals an automated browser does not produce. The policy names that frame on
+  Clerk's own authority, which is a reason to believe it and not the same thing
+  as having watched a browser load it. So `/sign-in` and `/sign-up` keep
+  reporting while everything else enforces: anywhere else a wrong directive
+  costs a broken page and a report saying so, but there it costs sign-in for
+  everybody with no way in to fix it. Real visitors, who do get challenges, are
+  now the measurement that was missing.
+
+  Building it produced two faults worth recording, both found by reading output
+  rather than by thinking. Deciding enforcement in two places put a
+  report-only-ignored directive into the sign-in page's header, which would
+  have put a console warning in front of every visitor there. And excluding
+  those paths by prefix instead of by whole segment left a hole where a future
+  `/sign-up-waitlist` would have matched no rule and shipped with no security
+  headers at all -- no policy, no nosniff, no frame protection, nothing to
+  notice it. The test now asserts every path matches exactly one rule using the
+  framework's own compiled matcher, and both faults were confirmed to fail it
+  before the fix went back in.
+
 - **A Content-Security-Policy, measured rather than copied** (2026-11-29): the
   last open header on the OWASP posture, and the one that can break sign-in
   for everybody at once. It goes out report-only, with `/api/csp-report`

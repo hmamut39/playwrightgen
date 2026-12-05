@@ -152,7 +152,12 @@ names what proved it and when, and a gate with no evidence says so.
   with no error shown, and a `<Link>` to an API route that the framework
   prefetched, signing a setup state on scroll. What is still unproven is a
   real sign-in through Clerk's own form, and Firefox and Safari, which is
-  what the report-only period is for.
+  what the report-only period is for. **Enforced 2026-12-05**, after all three
+  were measured: six days of real reports naming nothing but the Zod probe, a
+  real password sign-in through Clerk's form in two engines with zero
+  violations, and eleven public pages at 200 in Chromium, Firefox and WebKit.
+  `/sign-in` and `/sign-up` still only report, because Clerk's bot-challenge
+  frame rendered in no run and no local test can make it; see decision 055.
 - No external security audit.
 - `/api/debug` and `/api/check-pro` are quarantined legacy routes. They are
   inert and classified, but the names alone will stop a security reviewer.
@@ -180,10 +185,13 @@ what a DevOps reviewer asks for. Repository import re-proved. The MCP server
 exercised from a real editor, which is the engineer's entry point.
 
 **Week 4 — what is left and what is said.**
-Content-Security-Policy, report-only first and then enforced. **Report-only
-shipped 2026-11-29**, with the endpoint and reader that make "observed" a
-thing that happens rather than a sentence; enforcing waits on real-browser
-reports from an actual sign-in and on Firefox and Safari. Still to do: retire
+Content-Security-Policy, report-only first and then enforced. **Both done:
+report-only 2026-11-29**, with the endpoint and reader that make "observed" a
+thing that happens rather than a sentence, **and enforced 2026-12-05** once
+the three conditions set here were actually measured rather than waited out --
+real-browser reports, a sign-in through Clerk's own form, and Firefox and
+Safari. The two auth pages are held back deliberately and the reason is
+recorded. Still to do: retire
 or rename the quarantined legacy routes -- nothing in the product calls
 either, `/api/debug` answers 410 and its only mention is a red-team fixture,
 and `/api/check-pro` has no caller at all. Then re-run the full layout and

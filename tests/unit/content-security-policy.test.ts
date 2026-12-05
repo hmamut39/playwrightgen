@@ -161,8 +161,8 @@ describe("the policy itself", () => {
      * Sending it report-only put a warning in front of every visitor in
      * exchange for nothing, because the directive does not report.
      */
-    expect(policy).not.toContain("upgrade-insecure-requests");
-    expect(contentSecurityPolicy({ ...production, CSP_MODE: "enforced" })).toContain(
+    expect(policy).toContain("upgrade-insecure-requests");
+    expect(contentSecurityPolicy({ ...production, CSP_MODE: "report-only" })).not.toContain(
       "upgrade-insecure-requests",
     );
   });
@@ -173,18 +173,70 @@ describe("the policy itself", () => {
 });
 
 describe("which header carries it", () => {
-  it("reports rather than enforces unless told otherwise", () => {
-    expect(cspMode({})).toBe("report-only");
-    expect(cspMode({ CSP_MODE: "enforced" })).toBe("enforced");
-    // Anything else is not a licence to enforce.
-    expect(cspMode({ CSP_MODE: "yes" })).toBe("report-only");
-    expect(cspMode({ CSP_MODE: " enforced " })).toBe("enforced");
+  it("enforces unless it is explicitly told to stand down", () => {
+    /*
+     * The default flipped on 2026-12-05, after six days of production reports
+     * and an enforced walk through sign-in in two engines. `report-only` is
+     * the way back and has to be spelled exactly: a typo must not silently
+     * disable the policy, which is the failure mode of a variable read as
+     * "anything truthy means on".
+     */
+    expect(cspMode({})).toBe("enforced");
+    expect(cspMode({ CSP_MODE: "report-only" })).toBe("report-only");
+    expect(cspMode({ CSP_MODE: " report-only " })).toBe("report-only");
+    expect(cspMode({ CSP_MODE: "reportonly" })).toBe("enforced");
+    expect(cspMode({ CSP_MODE: "off" })).toBe("enforced");
+    expect(cspMode({ CSP_MODE: "no" })).toBe("enforced");
 
     const keys = (source: Record<string, string | undefined>) =>
       cspResponseHeaders(source).map((header) => header.key);
-    expect(keys(production)).toContain("Content-Security-Policy-Report-Only");
-    expect(keys(production)).not.toContain("Content-Security-Policy");
-    expect(keys({ ...production, CSP_MODE: "enforced" })).toContain("Content-Security-Policy");
+    expect(keys(production)).toEqual(["Content-Security-Policy"]);
+    expect(keys({ ...production, CSP_MODE: "report-only" })).toEqual([
+      "Content-Security-Policy-Report-Only",
+    ]);
+  });
+
+  it("keeps the auth pages reporting even while everything else is enforced", () => {
+    /*
+     * The one gap the evidence never closed: Clerk renders its bot challenge
+     * in a frame, and that frame appeared in no enforced run, because whether
+     * to challenge is Clerk's server-side decision about a visitor an
+     * automated browser does not look like. `frame-src` names Cloudflare on
+     * Clerk's own authority, which is a reason to believe it and not a
+     * measurement. Being wrong there locks everybody out of their account
+     * with no way in to fix it, so those paths report until real sign-ins say
+     * otherwise.
+     */
+    const observed = cspResponseHeaders(production, "observed");
+    expect(observed.map((header) => header.key)).toEqual([
+      "Content-Security-Policy-Report-Only",
+    ]);
+
+    /*
+     * The same directives, not a second policy. A separately relaxed policy
+     * for the auth pages would be two lists to keep in step, and the one that
+     * mattered would be the one nobody updated. Compared with the one
+     * directive that is allowed to differ removed from both.
+     */
+    const withoutUpgrade = (value: string) => value.replace("upgrade-insecure-requests; ", "");
+    expect(withoutUpgrade(observed[0].value)).toBe(
+      withoutUpgrade(cspResponseHeaders(production)[0].value),
+    );
+
+    // And it still reports there -- an observed path that sent no endpoint
+    // would be observed in name only.
+    expect(observed[0].value).toContain(`report-uri ${CSP_REPORT_PATH}`);
+
+    /*
+     * Without `upgrade-insecure-requests`, which is the one directive that
+     * must track the disposition rather than the mode. It only acts and never
+     * reports, and Chromium logs "ignored when delivered in a report-only
+     * policy" on every load that carries it -- so leaving it here would put a
+     * warning in the console of every visitor to the sign-in page, in
+     * exchange for nothing. This shipped briefly and a test diff caught it.
+     */
+    expect(observed[0].value).not.toContain("upgrade-insecure-requests");
+    expect(cspResponseHeaders(production)[0].value).toContain("upgrade-insecure-requests");
   });
 
   it("sends one header, and names a report endpoint that cannot point elsewhere", () => {
