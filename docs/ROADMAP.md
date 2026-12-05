@@ -32,6 +32,31 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### The report channel says something now
+
+- **Every violation it had ever carried was the same explained one**
+  (2026-12-05): Zod asks the browser once whether it may compile validators,
+  by trying `new Function` inside a try/catch. The throw is caught and the
+  slower path is used, so nothing breaks -- but the browser reports the
+  attempt anyway, on every page that loads a schema. Six days of production
+  reports were that and nothing else.
+
+  The policy was right and the pages were fine, which is what made it worth
+  fixing: a channel built to notice something wrong was carrying only
+  something already explained, and a reader that explains away every row it
+  prints teaches whoever opens it that rows mean nothing. Zod supports
+  `jitless`, so the probe is switched off in the browser and left alone on the
+  server, where there is no policy to violate and the compiled parser is worth
+  having for the model's structured outputs.
+
+  Measured both ways on an enforcing build: zero violations across five pages
+  with the guard, and exactly three -- one per page that loads a schema -- with
+  the import commented out and the same build repeated. A zero from a
+  measurement that cannot detect the thing is not a result, which the first
+  attempt proved: it returned zero from a server still running an older build
+  whose chunk answered 404, so the code never ran at all. The tell was a page
+  error beside the count, not the count.
+
 ### Numbers this product states about itself
 
 - **The 180 days on /privacy only happened if somebody signed up**

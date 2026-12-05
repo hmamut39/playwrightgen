@@ -111,8 +111,24 @@ function report() {
 
   console.log("");
   if (explained.length > 0) {
+    /*
+     * The explanation has an expiry now, and saying so is the point.
+     *
+     * Every row this reader has ever shown was the Zod probe, and a reader
+     * that explains away everything it prints teaches whoever opens it that
+     * rows mean nothing. The probe was switched off on 5 December 2026, so
+     * these are history -- and a Zod row with a recent timestamp stops being
+     * noise and becomes the signal that the guard has been bypassed.
+     */
+    const total = explained.reduce((sum, row) => sum + row.count, 0);
     console.log(
-      `${explained.reduce((sum, row) => sum + row.count, 0)} of those are Zod checking whether it may JIT-compile validators. It catches the failure and uses its slower path; a real generation was proved to work with eval blocked.`,
+      `${total} of those are Zod checking whether it may JIT-compile validators -- it catches the failure and uses its slower path, and a real generation was proved to work with eval blocked.`,
+    );
+    console.log(
+      "    That probe was switched off on 5 December 2026 (lib/zod-browser-jit.ts), so these are history until they age out of the 30-day window.",
+    );
+    console.log(
+      "    A Zod row with a RECENT timestamp is no longer noise: it means something started bringing Zod into the browser without the guard.",
     );
   }
   console.log(

@@ -1060,3 +1060,44 @@ asserts the page and the constant agree, because the failure worth catching is
 somebody tightening the window in code while the page keeps promising the old
 one. Mutated three ways before being believed: removing the scheduled call,
 removing the catch, and changing the constant alone each fail it.
+
+## 058 — A reporting channel whose every row is explained is one nobody reads
+
+**Decision:** Zod is told not to probe for JIT support in the browser
+(`lib/zod-browser-jit.ts`, `jitless: true`, guarded to `typeof window`). The
+server keeps the compiled parser. The CSP reader now says the explanation has
+an expiry, and that a recent Zod row is a signal rather than noise.
+
+**Reason:** Zod decides once whether it may build validators with
+`new Function` by trying it inside a try/catch. The throw is swallowed and the
+slower runtime parser is used, so nothing breaks -- but the attempt is still a
+policy violation, and the browser reports it whether or not the code caught
+it. Zod's own source says exactly this at `v4/core/util.js`.
+
+Every report this product has ever received was that probe. Three distinct
+entries, one per page that loads a schema in the browser, and nothing else in
+six days. The policy was right and the pages were fine, which is precisely the
+problem: a channel built to notice something wrong was carrying only something
+explained, and a reader that explains away every row it ever shows teaches
+whoever opens it that rows mean nothing. The one row that matters would arrive
+into that habit.
+
+Measured both ways on an enforcing build rather than argued. With the guard:
+zero violations across /generator, /engineering-review, /coverage-review, /
+and /pricing. With the import commented out and the same build repeated:
+exactly three, one per page that loads a schema, `script-src <- eval
+(enforce)`, and none on the other two. The second run is what makes the first
+mean anything -- a zero from a measurement that cannot detect the thing is not
+a result.
+
+Browser only, deliberately. There is no policy on the server and nothing
+reports there, so the compiled parser keeps its advantage where the large
+schemas are: the structured outputs coming back from the model. Setting it
+globally would have slowed the half of the product that gains from it to
+quiet the half that does not.
+
+One false green on the way, worth recording because it looked exactly like
+success. The first measurement returned zero violations from a server left
+running on an older build, which answered 404 for the chunk carrying the
+schema -- so the code never ran and nothing could have reported. The tell was
+a page error in the same output, not the violation count.

@@ -1,3 +1,11 @@
+/*
+ * First, and for a reason: this module is how Zod reaches the browser. The
+ * handoff button renders on /generator, /engineering-review and
+ * /coverage-review, which are exactly the three pages that were reporting a
+ * Content-Security-Policy violation. See the module for what it does.
+ */
+import "@/lib/zod-browser-jit";
+
 import { z } from "zod";
 
 export const FREE_TOOL_HANDOFF_STORAGE_KEY = "playwrightgen:free-tool-handoff:v1";
