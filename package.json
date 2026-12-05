@@ -88,6 +88,7 @@
     "sharp": "^0.35.5",
     "brace-expansion": "^2.0.2",
     "fast-uri": "^4.2.3",
-    "effect": "^3.22.5"
+    "effect": "^3.22.5",
+    "cross-spawn": "^7.1.2"
   }
 }
