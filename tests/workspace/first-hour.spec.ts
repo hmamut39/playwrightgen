@@ -31,7 +31,16 @@ import { newPerson, removePerson, signIn } from "./walker";
  */
 
 test.describe("the first hour of a new account", () => {
-  test("from signing in to a test proved on a real page", async ({ page }) => {
+  /*
+   * `@spends` is read by CI, not by Playwright. This is the only walk here
+   * that costs real money -- the planning and proving steps each call a model
+   * and open a remote browser -- so the push job runs everything except this,
+   * and this runs nightly and on demand. Putting it on every push would spend
+   * a few cents and four minutes on every commit including documentation, and
+   * the first time the bill or the wait was noticed somebody would switch off
+   * the whole workflow rather than the one test.
+   */
+  test("from signing in to a test proved on a real page", { tag: "@spends" }, async ({ page }) => {
     // The planning and proving steps each call a model and open a browser.
     test.setTimeout(6 * 60 * 1000);
 

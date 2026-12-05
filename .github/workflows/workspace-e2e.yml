@@ -1,0 +1,173 @@
+# The authenticated walk of the workspace, in CI.
+#
+# Why this exists as its own workflow, and not as a job in ci.yml: it needs a
+# real Clerk development secret, which ci.yml deliberately does not have -- it
+# builds with `sk_test_ci_only_not_a_real_secret` and must keep working for
+# anyone who can run the repository without credentials. A job that cannot run
+# without a secret does not belong in the workflow that gates every push.
+#
+# Why it skips instead of failing when the secret is absent: `preview-e2e.yml`
+# needs four secrets the repository has never had and has therefore never run
+# once since it was written. A workflow that is red for a reason nobody can
+# fix teaches people to ignore red, so this one reports plainly that it has no
+# credentials and stops, and starts working the day the secrets are added.
+#
+# Two secrets are needed, both from the Clerk **development** instance, never
+# production:
+#   WORKSPACE_CLERK_SECRET_KEY        sk_test_...
+#   WORKSPACE_CLERK_PUBLISHABLE_KEY   pk_test_...
+# The walk creates its own person through Clerk's backend API and deletes them
+# and every workspace they made afterwards, so there is no standing account to
+# maintain and no state to reset between runs.
+name: Workspace E2E
+
+on:
+  push:
+    branches:
+      - main
+  # Nightly, for the one walk that spends money. 03:17 rather than on the
+  # hour: a schedule shared with thousands of other repositories is the one
+  # most likely to be delayed or dropped.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      include_spending_walks:
+        description: Also run the walks that call a model and a remote browser
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # One at a time across the whole repository, not per ref. Each walk creates
+  # a person and a workspace against the single shared Clerk development
+  # instance, and two runs at once would race for the same workspace slug --
+  # the collision the walker's own comments were written about.
+  group: workspace-e2e
+  cancel-in-progress: false
+
+jobs:
+  credentials:
+    name: Check for credentials
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.look.outputs.present }}
+    steps:
+      # `secrets` is not available in a job-level `if`, so the answer is
+      # computed in a step and passed on as an output. The value is tested for
+      # emptiness and never printed.
+      - id: look
+        env:
+          SECRET_KEY: ${{ secrets.WORKSPACE_CLERK_SECRET_KEY }}
+          PUBLISHABLE_KEY: ${{ secrets.WORKSPACE_CLERK_PUBLISHABLE_KEY }}
+        run: |
+          if [ -n "$SECRET_KEY" ] && [ -n "$PUBLISHABLE_KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Workspace E2E skipped::WORKSPACE_CLERK_SECRET_KEY and WORKSPACE_CLERK_PUBLISHABLE_KEY are not set, so the authenticated walk cannot run. Add both from the Clerk development instance to enable it."
+          fi
+          # A production key here would create real people in the real Clerk
+          # instance, so it is refused rather than used.
+          case "$SECRET_KEY" in
+            sk_live*)
+              echo "::error title=Production Clerk key::WORKSPACE_CLERK_SECRET_KEY is a live key. This walk creates and deletes users; it must point at the development instance."
+              exit 1
+              ;;
+          esac
+
+  walk:
+    name: Walk the signed-in workspace
+    needs: credentials
+    if: needs.credentials.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: playwrightgen_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/playwrightgen_test
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/playwrightgen_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/playwrightgen_test
+      # The publishable key is baked into the bundle at build time, so the
+      # build has to have the real one: a build made with ci.yml's placeholder
+      # would load the wrong Clerk instance in the browser and no sign-in
+      # ticket would be accepted.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.WORKSPACE_CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.WORKSPACE_CLERK_SECRET_KEY }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+
+      - name: Apply migrations
+        run: npm run prisma:migrate:deploy
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build production application
+        # A production build, not `next dev`: the faults this is meant to
+        # catch are the ones a visitor meets, and dev-mode rendering is not
+        # what a visitor gets.
+        run: npm run build
+
+      - name: Decide which walks to run
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.include_spending_walks }}" = "true" ]; then
+            echo "filter=" >> "$GITHUB_OUTPUT"
+            echo "label=every walk, including the ones that spend" >> "$GITHUB_OUTPUT"
+          else
+            echo "filter=--grep-invert @spends" >> "$GITHUB_OUTPUT"
+            echo "label=the walks that cost nothing beyond Clerk" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Walk the workspace (${{ steps.scope.outputs.label }})
+        env:
+          # Only the spending walk reads these, and only when it is in scope.
+          # They are passed either way because a missing key would fail the
+          # walk rather than skip it, which is the wrong signal.
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          BROWSERLESS_API_KEY: ${{ secrets.BROWSERLESS_API_KEY }}
+        run: npm run test:workspace -- ${{ steps.scope.outputs.filter }}
+
+      - name: Keep the traces of anything that failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-walk-traces
+          # The config keeps a trace and a screenshot on failure, and they are
+          # the whole reason a failure here is readable: a walk of twenty-odd
+          # pages that reports only a line number sends somebody to reproduce
+          # it by hand.
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

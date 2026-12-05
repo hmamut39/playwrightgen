@@ -1172,3 +1172,70 @@ dark cards, `bg-white/[0.06]` over a dark hero and a `bg-slate-950` code
 panel, were swept up and went from passing to 4.23:1. They are back to
 `slate-400`. That is the whole argument for re-measuring rather than reasoning
 about a 58-site edit -- 13 failures became 2, and the 2 were mine.
+
+## 061 — The authenticated walk runs in CI, and skips rather than failing without credentials
+
+**Decision:** `.github/workflows/workspace-e2e.yml` runs the signed-in
+workspace walk on every push to `main`, excluding the one walk that spends
+money (`@spends`, nightly and on demand). It needs two secrets from the Clerk
+**development** instance -- `WORKSPACE_CLERK_SECRET_KEY` and
+`WORKSPACE_CLERK_PUBLISHABLE_KEY` -- refuses an `sk_live` key outright, and
+when either is missing it reports that plainly and stops instead of failing.
+
+**Reason:** `tests/workspace` was written to be CI-runnable -- it provisions
+its own person through Clerk and deletes them afterwards, so there is no
+standing account and no state to reset -- and then never ran in CI. The gap
+was credentials: `ci.yml` builds with `sk_test_ci_only_not_a_real_secret` on
+purpose, so that anybody can run the repository without them, and a job that
+cannot work without a secret does not belong in the workflow gating every
+push.
+
+Skipping rather than failing is the lesson `preview-e2e.yml` already taught at
+this product's expense: it needs four secrets the repository has never had and
+has therefore never run once since it was written. A workflow that is red for
+a reason nobody present can fix teaches people to ignore red, which is more
+expensive than the coverage it was meant to add.
+
+The spending split is a real one rather than tidiness. `first-hour` clicks
+"prove the ticked tests", which calls a model and opens a remote browser:
+roughly four minutes and real money per run. On every push, including
+documentation-only ones, the first person to notice the bill or the wait would
+switch off the whole workflow rather than the one test. Tagged `@spends`, it
+runs nightly at 03:17 and on demand, and the other three -- which need nothing
+beyond Clerk -- run on every push in about a minute.
+
+Concurrency is repository-wide, not per branch: every walk creates a person
+and a workspace against one shared Clerk development instance, and two at once
+would race for the same workspace slug, which is the collision the walker's own
+comments were written about.
+
+## 062 — "Nobody approves their own work" is walked in the surface where people meet it
+
+**Decision:** `tests/workspace/approval-rule.spec.ts` walks the separation-of-
+duties rule in a browser, both halves: alone, approval is allowed and the team
+page says why; with a second lead in the organization, the same person's own
+submission has no Approve button and the page explains that in its own words,
+and the colleague can approve it and is recorded as having done so.
+
+**Reason:** This sentence is sold on the pricing page and it is the one an
+auditor cares about, because it is the difference between a record and a
+self-certification. `tests/integration/approval-policy.test.ts` pins the rule.
+Nothing walked the surface where it is met -- and a page can offer an Approve
+button the service will refuse, or hide one it would have allowed, without a
+single integration test noticing. The first is an error message where a
+confirmation was expected; the second is a solo founder who can approve
+nothing and a product that looks broken.
+
+Both halves, because the rule is conditional and a walk that sees one proves
+nothing about the other. Two mutations were run before the walk was believed:
+rendering the Approve button regardless of `awaitingAnotherApprover` fails it,
+and replacing the sentence that explains the refusal fails it. Enforcement and
+explanation are asserted separately on purpose -- a page that enforced the rule
+silently would send somebody to support convinced their submission was lost.
+
+The colleague is added through Clerk and deliberately not mirrored into
+PostgreSQL by the test. That is the state a missed `organizationMembership`
+delivery leaves behind, and the product recovers it on the first page the
+colleague opens; a test that seeded the row itself would pass on a build where
+that recovery is broken, which would lock a genuinely invited teammate out
+with no way to fix it from inside the product.

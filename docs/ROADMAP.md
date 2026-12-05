@@ -32,6 +32,53 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### The signed-in walk finally runs in CI
+
+- **It was written to run there and never did** (2026-12-05): `tests/workspace`
+  provisions its own person through Clerk and deletes them afterwards -- no
+  standing account, no state to reset -- precisely so it could run in CI. The
+  blocker was credentials: `ci.yml` builds with a placeholder Clerk key on
+  purpose, so anybody can run the repository without secrets, and a job that
+  cannot work without one does not belong in the workflow gating every push.
+
+  `workspace-e2e.yml` now runs it on every push to main, and **skips with a
+  plain notice when the two Clerk secrets are absent rather than failing** --
+  the lesson `preview-e2e.yml` taught at this product's expense, having needed
+  four secrets the repository never had and therefore never run once since it
+  was written. A workflow that is red for a reason nobody can fix teaches
+  people to ignore red. It also refuses an `sk_live` key outright, because the
+  walk creates and deletes real people.
+
+  The one walk that spends money is split off rather than dropped.
+  `first-hour` clicks "prove the ticked tests", which calls a model and opens
+  a remote browser: about four minutes and real money a run. On every push,
+  documentation included, whoever noticed the bill first would switch off the
+  workflow rather than the test. Tagged `@spends`, it runs nightly and on
+  demand; the other three run on every push in about a minute. Measured
+  locally end to end: 3 passed in 1.1 minutes.
+
+- **"Nobody approves their own work", walked where people meet it**
+  (2026-12-05): the sentence is sold on the pricing page and it is the one an
+  auditor cares about -- the difference between a record and a
+  self-certification. The rule was pinned by an integration test; the surface
+  was not, and a page can offer an Approve button the service will refuse, or
+  hide one it would have allowed, without any integration test noticing.
+
+  Both halves are walked, because the rule is conditional: alone, approval is
+  allowed and the team page says why; with a second lead in the organization,
+  the same person's own submission has no Approve button, the page explains
+  why in its own words, and the colleague approves it and is recorded as
+  having done so. Two mutations were run before it was believed -- rendering
+  the button regardless of `awaitingAnotherApprover`, and replacing the
+  sentence that explains the refusal -- and each fails it.
+
+  The colleague is added through Clerk and deliberately **not** mirrored into
+  PostgreSQL by the test. That is the state a missed membership webhook leaves
+  behind, and the product recovers it on the first page they open. Seeding the
+  row would make the walk pass on a build where that recovery is broken, which
+  is a genuinely invited teammate locked out with no way to fix it from inside.
+
+
 ### Every number this product states about itself, checked
 
 - **All of it, against the code or a live reading** (2026-12-05): the homepage

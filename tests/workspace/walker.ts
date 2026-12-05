@@ -93,3 +93,37 @@ export async function workspaceWithProject(page: Page, label: string): Promise<{
   const projectPath = new URL(page.url()).pathname.replace(/\/(overview|cover.*)$/, "");
   return { projectPath };
 }
+
+/**
+ * A second person in the same organization, so separation of duties has
+ * somebody to separate.
+ *
+ * The self-approval rule turns on one question -- is there anybody else who
+ * could approve this? -- so a walk with one person in it can only ever see
+ * the lenient half of the answer. This adds a colleague through Clerk, which
+ * is the same door an accepted invitation comes through.
+ *
+ * Nothing mirrors the membership into PostgreSQL here on purpose. The product
+ * recovers a membership Clerk knows about and the database does not, on the
+ * first page the colleague opens, and letting that happen is part of what
+ * this walks: a test that seeds the row itself would pass on a build where
+ * the recovery is broken.
+ */
+export async function colleague(walker: Walker, role = "org:admin"): Promise<Walker> {
+  const memberships = await clerk.users.getOrganizationMembershipList({
+    userId: walker.userId,
+    limit: 20,
+  });
+  const organizationId = memberships.data[0]?.organization.id;
+  if (!organizationId) {
+    throw new Error("The first walker is in no organization yet; create the workspace first.");
+  }
+
+  const second = await newPerson();
+  await clerk.organizations.createOrganizationMembership({
+    organizationId,
+    userId: second.userId,
+    role,
+  });
+  return second;
+}
