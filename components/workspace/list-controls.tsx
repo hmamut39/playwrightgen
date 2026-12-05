@@ -86,6 +86,13 @@ export function ListPagination({
         Showing {first}–{last} of {meta.total} {noun}
         {meta.search ? ` matching “${meta.search}”` : ""}
       </p>
+      {/*
+        The unavailable direction stays in place so the other button does not
+        jump, but it was `text-slate-300` on white: 1.42:1, measured, which is
+        not muted but invisible. Muted is the pale border and the missing
+        background; the word itself has to be readable, or the one thing
+        nobody can read on the control is the control's own label.
+      */}
       {meta.pageCount > 1 ? (
         <div className="flex items-center gap-2">
           {hasPrevious ? (
@@ -96,7 +103,10 @@ export function ListPagination({
               Previous
             </Link>
           ) : (
-            <span className="rounded-xl border border-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-300">
+            <span
+              aria-disabled="true"
+              className="rounded-xl border border-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500"
+            >
               Previous
             </span>
           )}
@@ -111,7 +121,10 @@ export function ListPagination({
               Next
             </Link>
           ) : (
-            <span className="rounded-xl border border-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-300">
+            <span
+              aria-disabled="true"
+              className="rounded-xl border border-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500"
+            >
               Next
             </span>
           )}

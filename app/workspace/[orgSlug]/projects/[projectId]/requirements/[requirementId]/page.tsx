@@ -35,7 +35,7 @@ const statusStyle = {
   DRAFT: "bg-slate-100 text-slate-700",
   IN_REVIEW: "bg-amber-50 text-amber-800",
   APPROVED: "bg-emerald-50 text-emerald-700",
-  ARCHIVED: "bg-slate-100 text-slate-500",
+  ARCHIVED: "bg-slate-100 text-slate-600",
 } as const;
 
 export default async function RequirementDetailPage({
@@ -274,7 +274,7 @@ export default async function RequirementDetailPage({
             >
               {requirement.status.replace("_", " ")}
             </span>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-500">
               Version {requirement.currentVersionNumber}
             </span>
           </div>
@@ -417,7 +417,7 @@ export default async function RequirementDetailPage({
                 >
                   <span className="min-w-0 text-sm font-semibold text-slate-900">
                     {link.testCase.title}
-                    <span className="ml-2 font-normal text-xs text-slate-400">
+                    <span className="ml-2 font-normal text-xs text-slate-500">
                       v{link.testCase.currentVersionNumber}
                       {link.testCase.source === "AI_SUGGESTED" ? " · proposed" : null}
                     </span>
@@ -516,13 +516,13 @@ export default async function RequirementDetailPage({
         </form>
       ) : (
         <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-400">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">
             Description
           </h2>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
             {requirement.description || "No description provided."}
           </p>
-          <h2 className="mt-8 border-t border-slate-200 pt-6 text-sm font-semibold uppercase tracking-[0.16em] text-slate-400">
+          <h2 className="mt-8 border-t border-slate-200 pt-6 text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">
             Acceptance criteria
           </h2>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
@@ -572,7 +572,7 @@ export default async function RequirementDetailPage({
                     <p className="text-sm font-semibold">
                       Version {requirement.versions.find((version) => version.id === review.requirementVersionId)?.versionNumber ?? "?"}
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500">
                       {review.model} · {personName(review.createdBy.displayName)} ·{" "}
                       <LocalTime value={review.startedAt} />
                     </p>
@@ -594,7 +594,7 @@ export default async function RequirementDetailPage({
                           </p>
                           <h3 className="mt-1 text-sm font-semibold">{suggestion.title}</h3>
                         </div>
-                        <span className="text-xs font-medium text-slate-400">{suggestion.status}</span>
+                        <span className="text-xs font-medium text-slate-500">{suggestion.status}</span>
                       </div>
                       <p className="mt-3 text-sm leading-6 text-slate-700">{suggestion.observation}</p>
                       <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
@@ -635,7 +635,7 @@ export default async function RequirementDetailPage({
               Historical snapshots are read-only.
             </p>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Updated <LocalTime value={requirement.updatedAt} />
           </p>
         </div>
@@ -644,7 +644,7 @@ export default async function RequirementDetailPage({
             <details key={version.id} className="group py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
                 <span className="text-sm font-semibold">Version {version.versionNumber}</span>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-500">
                   {personName(version.createdBy.displayName)} ·{" "}
                   <LocalTime value={version.createdAt} />
                 </span>
@@ -654,7 +654,7 @@ export default async function RequirementDetailPage({
                 <p className="mt-3 whitespace-pre-wrap leading-6">
                   {version.description || "No description."}
                 </p>
-                <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                   Acceptance criteria
                 </p>
                 <p className="mt-2 whitespace-pre-wrap leading-6">

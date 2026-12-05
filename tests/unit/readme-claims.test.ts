@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { GITHUB_PERMISSION_CEILING } from "@/lib/integrations/github/app-client";
+import { ALL_PROTOCOL_VERSIONS } from "@/lib/mcp/playwrightgen-mcp";
 
 /**
  * The two claims in the README that a reader cannot check for themselves.
@@ -22,6 +23,7 @@ import { GITHUB_PERMISSION_CEILING } from "@/lib/integrations/github/app-client"
 const root = resolve(__dirname, "..", "..");
 const readme = readFileSync(join(root, "README.md"), "utf8");
 const server = readFileSync(join(root, "lib", "mcp", "playwrightgen-mcp.ts"), "utf8");
+const mcpPage = readFileSync(join(root, "app", "mcp", "page.tsx"), "utf8");
 
 const NUMBER_WORDS = [
   "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
@@ -37,6 +39,52 @@ describe("what the README promises about access", () => {
     const word = NUMBER_WORDS[tools];
     expect(word, `no word for ${tools} tools; extend the list`).toBeDefined();
     expect(readme, `the README does not say there are ${word} MCP tools`).toContain(`${word} tools`);
+  });
+
+  it("counts them on the page a visitor reads, not only in the README", () => {
+    /*
+     * The same claim, in the place it matters more. This test guarded the
+     * README -- which almost nobody opens -- while /mcp told visitors
+     * "Sixteen tools" from a hardcoded word no test had ever read. Found on
+     * 2026-12-05 by going through every number this product states about
+     * itself; sixteen happened to be right, which is exactly how a number
+     * stays wrong for months after the seventeenth tool lands.
+     */
+    const tools = (server.match(/^ {4}name: "[a-z_]+",$/gm) ?? []).length;
+    const word = NUMBER_WORDS[tools];
+
+    expect(word, `no word for ${tools} tools; extend the list`).toBeDefined();
+    // Case-insensitive: the page opens a sentence with it, the README does not.
+    expect(mcpPage, `/mcp does not say there are ${word} tools`).toMatch(
+      new RegExp(`\\b${word} tools\\b`, "i"),
+    );
+  });
+
+  it("claims the protocol revisions the server will actually negotiate", () => {
+    /*
+     * "the 2026-07-28 revision and every earlier one back to 2024-11-05" is
+     * a precise, checkable promise an editor's author relies on, and it is
+     * written out by hand. Dropping support for the oldest revision while
+     * the page still offers it sends somebody to debug their editor.
+     */
+    const newest = ALL_PROTOCOL_VERSIONS[0];
+    const oldest = ALL_PROTOCOL_VERSIONS[ALL_PROTOCOL_VERSIONS.length - 1];
+
+    expect(mcpPage, `/mcp does not name the newest revision, ${newest}`).toContain(newest);
+    expect(mcpPage, `/mcp does not name the oldest revision, ${oldest}`).toContain(oldest);
+
+    /*
+     * And nothing in between may be missing, or "every earlier one back to"
+     * is false: the page makes a claim about a continuous range, so each
+     * revision in that range has to be one the server negotiates.
+     */
+    const stated = [...mcpPage.matchAll(/\b20\d\d-\d\d-\d\d\b/g)].map((match) => match[0]);
+    for (const version of stated) {
+      expect(
+        ALL_PROTOCOL_VERSIONS as readonly string[],
+        `/mcp names ${version}, which the server does not negotiate`,
+      ).toContain(version);
+    }
   });
 
   it("describes the GitHub App's permissions as the code enforces them", () => {

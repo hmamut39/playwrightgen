@@ -242,8 +242,23 @@ export function CiSetupPanel({
                       download
                       className="group grid min-w-0 gap-1 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 transition hover:border-cyan-300 hover:bg-cyan-50/40"
                     >
-                      <span className="flex items-center justify-between gap-2">
-                        <code className="min-w-0 truncate font-mono text-xs text-slate-700">
+                      {/*
+                        `min-w-0` on the row, and `break-all` instead of
+                        `truncate` on the path, because this is what made the
+                        whole Repositories page 405px wide at a 390px viewport
+                        -- the page slid sideways under the thumb and no test
+                        noticed.
+                        `truncate` sets `white-space: nowrap`, and a nowrap
+                        item's min-content contribution is the full string, so
+                        ".github/workflows/playwrightgen-report.mjs" pushed a
+                        282px cell to 335px however small the screen got. The
+                        row needed `min-w-0` to be allowed to shrink at all.
+                        Wrapping beats an ellipsis here on top of that: the end
+                        of the path is the part that says which file it is, and
+                        truncation hides exactly that.
+                      */}
+                      <span className="flex min-w-0 items-center justify-between gap-2">
+                        <code className="min-w-0 break-all font-mono text-xs text-slate-700">
                           {CI_TEMPLATES[name].destination}
                         </code>
                         <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-700">
@@ -365,7 +380,7 @@ export function CiSetupPanel({
                 evidence into this project. Rotating it revokes the current value
                 immediately and affects no other project.
                 {tokenVersion !== undefined ? (
-                  <span className="ml-1 text-slate-400">Version {tokenVersion}.</span>
+                  <span className="ml-1 text-slate-500">Version {tokenVersion}.</span>
                 ) : null}
               </p>
               {rotateAction ? (
@@ -381,7 +396,7 @@ export function CiSetupPanel({
                 </form>
               ) : null}
             </div>
-            <p className="mt-2 text-xs leading-5 text-slate-400">
+            <p className="mt-2 text-xs leading-5 text-slate-500">
               After rotating, update{" "}
               <code className="font-mono">PLAYWRIGHTGEN_TOKEN</code> in the
               repository. Any workflow still holding the old token will be

@@ -208,7 +208,7 @@ export default async function ProjectTeamPage({
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900">
                   {personName(member.name)}
-                  {member.isYou ? <span className="ml-2 text-xs font-normal text-slate-400">you</span> : null}
+                  {member.isYou ? <span className="ml-2 text-xs font-normal text-slate-500">you</span> : null}
                 </p>
                 {member.email ? <p className="mt-0.5 text-xs text-slate-500">{member.email}</p> : null}
               </div>

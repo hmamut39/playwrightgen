@@ -80,6 +80,13 @@ export const LOW_CONTRAST = () => {
         ratio: Math.round(ratio * 100) / 100,
         required,
         size: Math.round(size),
+        // Both, and the duplication is the point. `detail` is one line for a
+        // harness that prints findings whole; `text` is the same words for one
+        // that lays them out itself. The phone sweep printed the second and
+        // this rule only had the first, so every finding it has ever reported
+        // quoted the word "undefined" where the offending text belongs -- a
+        // whole column of findings naming no text to go and look at.
+        text: text.slice(0, 40),
         detail: `${Math.round(ratio * 100) / 100}:1 (needs ${required}:1) ${Math.round(size)}px "${text.slice(0, 40)}"`,
         cls: (typeof node.className === "string" ? node.className : "").slice(0, 70),
       });

@@ -18,7 +18,7 @@ const signalStyle: Record<RunSignal, string> = {
   REGRESSION: "bg-red-50 text-red-700 ring-red-200",
   INTENT_CHANGED: "bg-violet-50 text-violet-700 ring-violet-200",
   NEW_FAILURE: "bg-slate-100 text-slate-700 ring-slate-200",
-  INSUFFICIENT: "bg-slate-50 text-slate-400 ring-slate-200",
+  INSUFFICIENT: "bg-slate-50 text-slate-500 ring-slate-200",
 };
 
 export function RunSignalBadge({

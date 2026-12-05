@@ -83,7 +83,7 @@ export default async function ProjectQualityPage({
             <p className="mt-1 text-sm font-semibold text-white">
               {formatAge(intelligence.evidence.ageDays)}
             </p>
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-slate-400">
               Measured <LocalTime value={intelligence.measuredAt} />
             </p>
           </div>
@@ -311,7 +311,7 @@ function GapGroup({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{eyebrow}</p>
         </div>
         <h3 className="mt-2 text-sm font-semibold leading-5 text-slate-950">{title}</h3>
-        <p className="mt-2 text-xs text-slate-400">{count} {count === 1 ? "record" : "records"}</p>
+        <p className="mt-2 text-xs text-slate-500">{count} {count === 1 ? "record" : "records"}</p>
       </div>
       <div className="grid gap-2">{children}</div>
     </div>
@@ -325,7 +325,7 @@ function GapLink({ href, title, meta }: { href: string; title: string; meta: Rea
         <span className="block truncate text-sm font-semibold text-slate-900">{title}</span>
         <span className="mt-1 block text-xs leading-5 text-slate-500">{meta}</span>
       </span>
-      <span className="shrink-0 text-sm text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-cyan-700">→</span>
+      <span className="shrink-0 text-sm text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-cyan-700">→</span>
     </Link>
   );
 }

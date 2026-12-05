@@ -133,7 +133,7 @@ export function SetupChecklist({
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                     step.done
                       ? "bg-emerald-100 text-emerald-700"
-                      : "bg-slate-100 text-slate-500"
+                      : "bg-slate-100 text-slate-600"
                   }`}
                 >
                   {step.done ? "✓" : index + 1}
@@ -146,7 +146,7 @@ export function SetupChecklist({
                   >
                     {step.title}
                     {step.done ? (
-                      <span className="ml-2 font-normal text-slate-400 no-underline">
+                      <span className="ml-2 font-normal text-slate-500 no-underline">
                         {step.count}
                       </span>
                     ) : null}

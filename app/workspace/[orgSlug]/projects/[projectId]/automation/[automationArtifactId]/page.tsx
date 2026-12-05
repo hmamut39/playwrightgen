@@ -41,7 +41,7 @@ const statusStyle = {
   DRAFT: "bg-slate-100 text-slate-700",
   IN_REVIEW: "bg-amber-50 text-amber-800",
   APPROVED: "bg-emerald-50 text-emerald-700",
-  ARCHIVED: "bg-slate-100 text-slate-500",
+  ARCHIVED: "bg-slate-100 text-slate-600",
 } as const;
 
 export default async function AutomationArtifactPage({
@@ -255,7 +255,7 @@ export default async function AutomationArtifactPage({
                 ? "Playwright Browser"
                 : "Playwright API"}
             </span>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-500">
               Current v{artifact.currentVersionNumber} · Approved v
               {artifact.approvedVersionNumber ?? "—"}
             </span>
@@ -364,7 +364,7 @@ export default async function AutomationArtifactPage({
                   Current artifact version {currentVersion.versionNumber}
                 </p>
                 <h2 className="mt-2 text-xl font-semibold">{currentVersion.summary}</h2>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-slate-500">
                   {currentVersion.model === "imported-draft"
                     ? "Imported code, no AI generation"
                     : `${currentVersion.model} · ${currentVersion.promptVersion} · ${currentVersion.totalTokens ?? "—"} tokens${currentCost === null ? "" : ` · ${usdLabel(currentCost)}`}`}{" "}
@@ -783,7 +783,7 @@ export default async function AutomationArtifactPage({
                   Version {version.versionNumber}
                   {artifact.approvedVersionNumber === version.versionNumber ? " · APPROVED" : ""}
                 </span>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-500">
                   {version.generationStatus === "RUNNING"
                     ? "Writing…"
                     : `${humanLabel(version.generationStatus)} · validation ${version.validationStatus.toLowerCase()}`}{" "}
@@ -792,7 +792,7 @@ export default async function AutomationArtifactPage({
               </summary>
               <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
                 <p>{version.summary}</p>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-slate-500">
                   {versionLabel(version)}
                 </p>
               </div>

@@ -15,7 +15,7 @@ const statusStyle = {
   DRAFT: "bg-slate-100 text-slate-700",
   IN_REVIEW: "bg-amber-50 text-amber-800",
   APPROVED: "bg-emerald-50 text-emerald-700",
-  ARCHIVED: "bg-slate-100 text-slate-500",
+  ARCHIVED: "bg-slate-100 text-slate-600",
 } as const;
 
 const validationStyle = {
@@ -119,7 +119,7 @@ export default async function AutomationPage({
                     <p className="text-xs font-semibold text-slate-500">
                       Current v{artifact.currentVersionNumber || "—"}
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500">
                       Approved v{artifact.approvedVersionNumber ?? "—"}
                     </p>
                     {currentVersion?.generationStatus === "RUNNING" ? (

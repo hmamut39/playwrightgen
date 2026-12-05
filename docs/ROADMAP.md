@@ -32,6 +32,66 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### The phone sweep was passing because it could not see anything
+
+- **It walked an empty project and reported seventeen clean pages**
+  (2026-12-05): `npm run audit:phone` is the only thing that measures the
+  signed-in workspace at 390px -- no CI job can, because it needs a Clerk
+  secret and a database. It chose its own subject badly in two ways.
+
+  It signed in as whoever Clerk listed first, so the same command passed at
+  noon and died an hour later on a newer test account belonging to no
+  organization. Then, taking the account from the database, it hunted the
+  workspace page for a project link -- but Clerk decides which organization is
+  active after sign-in, and an owner of the organization holding the project
+  can land in another of theirs that holds none.
+
+  Both now come from PostgreSQL, which is where membership lives, with the
+  project named outright and project, organization and membership status all
+  filtered: an archived project 404s, an inactive organization refuses the
+  workspace, and a removed member is turned away from every tab -- fourteen
+  403s that are narrow enough and readable enough to pass. It signs in by
+  Clerk user id and never reads an address.
+
+  The worse half was the choice of project. Named the oldest, it reported
+  seventeen pages, nothing too wide, no contrast failure and no barrier --
+  because that project holds no rows, so every list page was empty and no
+  detail page was opened. It takes the project with the most rows now, ties to
+  the oldest so the choice is stable, and refuses to report at all when every
+  walkable project is empty.
+
+- **What it found once it could look** (2026-12-05): 22 pages instead of 17,
+  and on the same build that had just reported clean: Repositories 405px wide
+  at a 390px viewport, and 13 styles below the WCAG AA contrast floor.
+
+  The width was a long workflow path. `truncate` sets `white-space: nowrap`,
+  and a nowrap flex item contributes its whole string to min-content, so
+  `.github/workflows/playwrightgen-report.mjs` pushed a 282px cell to 335px at
+  any screen size; the row needed `min-w-0` before it could shrink at all. It
+  wraps now rather than truncating, because the end of a path is the part that
+  says which file it is.
+
+  The contrast was `text-slate-400` on light surfaces: 2.63:1 on white, 2.51:1
+  on the tinted cards, against a floor of 4.5:1, in 71 places. 58 went to
+  `slate-500`, badge text on `bg-slate-100` to `slate-600`, and the
+  unavailable pagination arrow from `slate-300` (1.42:1 -- not muted but
+  invisible) to `slate-500`. The dark sidebar and the dark error pages keep
+  `slate-400`, where it is right.
+
+  The blanket edit was wrong twice and the re-measurement caught both: two dark
+  cards were swept up and went from passing to 4.23:1. 13 failures became 2,
+  and the 2 were mine. Final state, measured: 22 pages, 0 too wide, 0 contrast
+  failures, 0 barriers -- and that zero is worth something only because the
+  same harness produced the other numbers on the way to it.
+
+- **Findings that named no text** (2026-12-05): every contrast finding this
+  sweep has ever printed quoted the word `undefined` where the offending text
+  belongs, because the rule set `detail` and the sweep's own printer reads
+  `text`. A ratio and a class name and nothing to go and look at. The rule
+  sets both now, and a unit test reads every field the printer touches and
+  fails if the rule never sets it.
+
+
 ### The report channel says something now
 
 - **Every violation it had ever carried was the same explained one**

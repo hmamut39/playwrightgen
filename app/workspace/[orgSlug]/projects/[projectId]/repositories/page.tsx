@@ -35,7 +35,7 @@ import { LocalTime } from "@/components/workspace/local-time";
 const connectionStatusStyle = {
   ACTIVE: "bg-emerald-50 text-emerald-700",
   ACCESS_REMOVED: "bg-amber-50 text-amber-800",
-  DISCONNECTED: "bg-slate-100 text-slate-500",
+  DISCONNECTED: "bg-slate-100 text-slate-600",
 } as const;
 
 const importStatusStyle = {

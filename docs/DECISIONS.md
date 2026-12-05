@@ -1101,3 +1101,74 @@ success. The first measurement returned zero violations from a server left
 running on an older build, which answered 404 for the chunk carrying the
 schema -- so the code never ran and nothing could have reported. The tell was
 a page error in the same output, not the violation count.
+
+## 059 — A sweep that picks its own subject must pick for rows, not recency
+
+**Decision:** `npm run audit:phone` chooses who signs in and which project it
+walks from PostgreSQL, filtering project, organization and membership status,
+and takes the project with the **most** rows across requirements, test cases,
+test runs and automation -- ties going to the oldest, so the choice is stable.
+It refuses to report at all when every walkable project is empty. The
+selection lives in `scripts/audit-selection.mjs` so the unit suite can
+exercise it, and `tests/unit/audit-sweep.test.ts` holds it.
+
+**Reason:** This sweep is the only thing that measures the signed-in workspace
+at 390px. No CI job can: it needs a Clerk secret and a database. That makes a
+false pass from it expensive, because nothing is coming along behind it.
+
+It produced one twice in a single afternoon. It signed in as whoever Clerk's
+`/users?limit=1` returned, so the same command passed at noon and died an hour
+later with "No project visible" -- Clerk had since listed a newer test account
+belonging to no organization. A failure meaning "I picked the wrong account"
+and a failure meaning "the page is broken" are indistinguishable from outside,
+and the one people learn to ignore is the second.
+
+Taking the account from the database fixed that and exposed the worse half.
+The sweep then hunted the workspace page for a project link, but after sign-in
+Clerk decides which organization is active, and an owner of the organization
+holding the project can land in another of theirs that holds none. So the
+project is named outright now. With the oldest project named, it reported
+seventeen pages, nothing too wide, no contrast failure, no barrier -- because
+that project holds no rows, every list page was empty, and no detail page was
+ever opened. That is where every finding this sweep has produced comes from.
+
+Pointed at a project with rows, the same build reported a page 405px wide at a
+390px viewport and thirteen styles below the contrast floor. The clean report
+was the dangerous outcome of the two, because it looked like progress.
+
+Three statuses are filtered and each prevents a different lie: an archived
+project 404s, an inactive organization refuses the workspace, and a removed
+member is turned away from every tab -- fourteen 403s that are narrow enough
+and readable enough to pass. It signs in by Clerk user id and never reads an
+address: the email was only a step towards the id the ticket wants, and a step
+that put a real person's address into error messages and whatever log they
+land in.
+
+## 060 — Secondary text on a light surface cannot be slate-400
+
+**Decision:** `text-slate-400` is gone from the light workspace surfaces (58
+sites, 18 files) in favour of `text-slate-500`; badge text on `bg-slate-100`
+went to `text-slate-600`; the unavailable pagination arrow went from
+`text-slate-300` to `text-slate-500`. The dark sidebar, the dark error and
+denied pages, and two dark cards keep `text-slate-400`, where it is correct.
+A long workflow path no longer pushes Repositories past the viewport.
+
+**Reason:** `text-slate-400` on white measures 2.63:1 where WCAG AA requires
+4.5:1, and on the tinted cards 2.51:1. It is not a matter of taste at those
+numbers; it is 12px secondary text a good many readers cannot make out, and it
+had spread to 71 places. The unavailable "Previous" was 1.42:1 -- not muted
+but invisible, which is a poor way to label a control.
+
+Repositories was 405px wide at 390px, so the page slid sideways under the
+thumb and no test noticed. `truncate` sets `white-space: nowrap`, and a nowrap
+flex item contributes its whole string to min-content, so
+`.github/workflows/playwrightgen-report.mjs` pushed a 282px cell to 335px at
+any screen size; the row also needed `min-w-0` before it was allowed to
+shrink. It wraps now instead of truncating, because the end of a path is the
+part that says which file it is.
+
+The blanket part of this change was wrong twice and the sweep caught both: two
+dark cards, `bg-white/[0.06]` over a dark hero and a `bg-slate-950` code
+panel, were swept up and went from passing to 4.23:1. They are back to
+`slate-400`. That is the whole argument for re-measuring rather than reasoning
+about a 58-site edit -- 13 failures became 2, and the 2 were mine.

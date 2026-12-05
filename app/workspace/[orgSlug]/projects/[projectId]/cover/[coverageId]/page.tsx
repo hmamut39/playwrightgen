@@ -17,7 +17,7 @@ import {
 
 const ITEM_BADGE: Record<string, { text: string; tone: string }> = {
   PROPOSED: { text: "Proposed", tone: "bg-slate-100 text-slate-700" },
-  SKIPPED: { text: "Left out", tone: "bg-slate-100 text-slate-500" },
+  SKIPPED: { text: "Left out", tone: "bg-slate-100 text-slate-600" },
   QUEUED: { text: "Waiting", tone: "bg-slate-100 text-slate-700" },
   PROVING: { text: "Proving…", tone: "bg-cyan-50 text-cyan-800" },
   PASSED: { text: "Passed", tone: "bg-emerald-700 text-white" },

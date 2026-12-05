@@ -44,7 +44,7 @@ import { ProjectNavigation } from "@/components/workspace/project-navigation";
 
 const statusStyle = {
   DRAFT: "bg-slate-100 text-slate-700", IN_REVIEW: "bg-amber-50 text-amber-800",
-  APPROVED: "bg-emerald-50 text-emerald-700", ARCHIVED: "bg-slate-100 text-slate-500",
+  APPROVED: "bg-emerald-50 text-emerald-700", ARCHIVED: "bg-slate-100 text-slate-600",
 } as const;
 
 function lines(value: FormDataEntryValue | null): string[] {
@@ -246,7 +246,7 @@ export default async function TestCaseDetailPage({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyle[testCase.status]}`}>{testCase.status.replace("_", " ")}</span>
-            <span className="text-xs text-slate-400">Version {testCase.currentVersionNumber}</span>
+            <span className="text-xs text-slate-500">Version {testCase.currentVersionNumber}</span>
             <span className="rounded-lg bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-700">{testCase.type.replaceAll("_", " ")}</span>
           </div>
           <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em]">{testCase.title}</h1>
@@ -285,9 +285,9 @@ export default async function TestCaseDetailPage({
         </form>
       ) : (
         <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-400">Objective</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{testCase.objective}</p>
-          <h2 className="mt-7 border-t pt-6 text-sm font-semibold uppercase tracking-[0.16em] text-slate-400">Preconditions</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{testCase.preconditions || "None specified."}</p>
-          <div className="mt-7 grid gap-6 border-t pt-6 sm:grid-cols-2"><div><h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-400">Steps</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">{steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol></div><div><h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-400">Expected results</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700">{expectedResults.map((result, index) => <li key={`${index}-${result}`}>{result}</li>)}</ul></div></div>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">Objective</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{testCase.objective}</p>
+          <h2 className="mt-7 border-t pt-6 text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">Preconditions</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{testCase.preconditions || "None specified."}</p>
+          <div className="mt-7 grid gap-6 border-t pt-6 sm:grid-cols-2"><div><h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">Steps</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">{steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol></div><div><h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">Expected results</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700">{expectedResults.map((result, index) => <li key={`${index}-${result}`}>{result}</li>)}</ul></div></div>
         </section>
       )}
 
@@ -405,7 +405,7 @@ export default async function TestCaseDetailPage({
 
       <section className="mt-8 rounded-2xl border border-violet-200 bg-violet-50/30 p-6 shadow-sm sm:p-8">
         <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-700">Traceability</p><h2 className="mt-2 text-lg font-semibold">Linked Requirements</h2><p className="mt-1 text-sm text-slate-600">Shows exactly which approved product intent this test helps verify.</p></div>
-        <div className="mt-5 space-y-2">{testCase.requirementLinks.length ? testCase.requirementLinks.map((link) => <div key={link.requirementId} className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4"><Link href={`/workspace/${orgSlug}/projects/${projectId}/requirements/${link.requirement.id}`} className="text-sm font-semibold hover:text-violet-700">{link.requirement.title} <span className="ml-2 text-xs font-normal text-slate-400">v{link.requirement.currentVersionNumber} · {link.requirement.status.replace("_", " ")}</span></Link>{detail.canManageTraceability ? <form action={unlinkAction}><input type="hidden" name="requirementId" value={link.requirementId} /><button className="text-xs font-semibold text-slate-500 hover:text-red-700">Unlink</button></form> : null}</div>) : <p className="rounded-xl border border-dashed border-violet-200 bg-white p-4 text-sm text-slate-500">No Requirement linked yet.</p>}</div>
+        <div className="mt-5 space-y-2">{testCase.requirementLinks.length ? testCase.requirementLinks.map((link) => <div key={link.requirementId} className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4"><Link href={`/workspace/${orgSlug}/projects/${projectId}/requirements/${link.requirement.id}`} className="text-sm font-semibold hover:text-violet-700">{link.requirement.title} <span className="ml-2 text-xs font-normal text-slate-500">v{link.requirement.currentVersionNumber} · {link.requirement.status.replace("_", " ")}</span></Link>{detail.canManageTraceability ? <form action={unlinkAction}><input type="hidden" name="requirementId" value={link.requirementId} /><button className="text-xs font-semibold text-slate-500 hover:text-red-700">Unlink</button></form> : null}</div>) : <p className="rounded-xl border border-dashed border-violet-200 bg-white p-4 text-sm text-slate-500">No Requirement linked yet.</p>}</div>
         {detail.canManageTraceability && requirements.total > testCase.requirementLinks.length ? (
           <form action={linkAction} className="mt-4 grid gap-3">
             <SearchablePicker
@@ -427,7 +427,7 @@ export default async function TestCaseDetailPage({
 
       <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <h2 className="text-lg font-semibold">Version history</h2><p className="mt-1 text-sm text-slate-500">Historical snapshots are read-only.</p>
-        <div className="mt-6 divide-y divide-slate-200 border-y border-slate-200">{testCase.versions.map((version) => <details key={version.id} className="py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-4"><span className="text-sm font-semibold">Version {version.versionNumber}</span><span className="text-xs text-slate-400">{personName(version.createdBy.displayName)}{version.authoredByAgent ? ` · proposed by ${version.authoredByAgent}` : ""} · <LocalTime value={version.createdAt} /></span></summary><div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700"><p className="font-semibold text-slate-950">{version.title}</p><p className="mt-2">{version.objective || "No objective."}</p><p className="mt-3 text-xs font-semibold uppercase text-slate-400">{version.type.replaceAll("_", " ")} · {version.priority} · {version.automationStatus}</p></div></details>)}</div>
+        <div className="mt-6 divide-y divide-slate-200 border-y border-slate-200">{testCase.versions.map((version) => <details key={version.id} className="py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-4"><span className="text-sm font-semibold">Version {version.versionNumber}</span><span className="text-xs text-slate-500">{personName(version.createdBy.displayName)}{version.authoredByAgent ? ` · proposed by ${version.authoredByAgent}` : ""} · <LocalTime value={version.createdAt} /></span></summary><div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700"><p className="font-semibold text-slate-950">{version.title}</p><p className="mt-2">{version.objective || "No objective."}</p><p className="mt-3 text-xs font-semibold uppercase text-slate-500">{version.type.replaceAll("_", " ")} · {version.priority} · {version.automationStatus}</p></div></details>)}</div>
       </section>
 
       {testCase.status === "IN_REVIEW" && detail.canApprove && !detail.reviewTrail.awaitingAnotherApprover ? (

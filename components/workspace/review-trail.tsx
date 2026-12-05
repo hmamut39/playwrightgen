@@ -41,7 +41,7 @@ export function ReviewTrailPanel({
       <dl className="flex flex-wrap gap-x-10 gap-y-3">
         {trail.submitted ? (
           <div>
-            <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
               Submitted for review
             </dt>
             <dd className="mt-1 text-slate-800">
@@ -51,7 +51,7 @@ export function ReviewTrailPanel({
         ) : null}
         {decision ? (
           <div>
-            <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
               {decision.kind === "approved" ? "Approved" : "Changes requested"}
             </dt>
             <dd

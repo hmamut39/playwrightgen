@@ -37,7 +37,7 @@
     "checks:rounds": "node scripts/read-live-rounds.mjs",
     "csp:reports": "node --env-file-if-exists=.env.local scripts/read-csp-reports.mjs",
     "cost:free-tools": "node --conditions=react-server --import tsx scripts/free-tool-cost.ts",
-    "audit:phone": "node scripts/audit-phone.mjs"
+    "audit:phone": "node --conditions=react-server --import tsx scripts/audit-phone.mjs"
   },
   "dependencies": {
     "@clerk/backend": "3.16.1",

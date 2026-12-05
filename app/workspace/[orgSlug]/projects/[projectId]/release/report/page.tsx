@@ -65,7 +65,7 @@ function TestTable({ testCases }: { testCases: EvidenceTestCase[] }) {
             <tr key={testCase.id} className="border-b border-slate-100 align-top">
               <td className="py-2.5 pr-3 text-slate-900">
                 {testCase.title}
-                <span className="ml-1.5 text-xs text-slate-400">
+                <span className="ml-1.5 text-xs text-slate-500">
                   v{testCase.versionNumber}
                 </span>
               </td>
@@ -95,7 +95,7 @@ function TestTable({ testCases }: { testCases: EvidenceTestCase[] }) {
                     ) : null}
                   </>
                 ) : (
-                  <span className="text-slate-400">never run</span>
+                  <span className="text-slate-500">never run</span>
                 )}
               </td>
               <td className="py-2.5 text-xs text-slate-500">
@@ -219,7 +219,7 @@ export default async function ReleaseEvidenceReportPage({
               }
             >
               {entry.title}
-              <span className="ml-1.5 font-normal text-slate-400">{entry.issueCount}</span>
+              <span className="ml-1.5 font-normal text-slate-500">{entry.issueCount}</span>
             </Link>
           ))}
         </nav>

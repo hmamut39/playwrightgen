@@ -198,10 +198,17 @@ Safari. The two auth pages are held back deliberately and the reason is
 recorded. Still to do: retire
 or rename the quarantined legacy routes -- nothing in the product calls
 either, `/api/debug` answers 410 and its only mention is a red-team fixture,
-and `/api/check-pro` has no caller at all. **Done 2026-12-05.** Then re-run the full layout and
-public-surface sweeps, and re-read every number this product states about
-itself and check each one against a measurement, the way the two timing
-promises were checked on 29 November.
+and `/api/check-pro` has no caller at all. **Done 2026-12-05.** Both sweeps re-run
+**2026-12-05**: the public-surface checks pass 9 of 9, and the signed-in phone
+sweep had to be fixed before its result meant anything -- it was choosing its
+own subject by luck and walking a project with no rows, so it reported
+seventeen clean pages. Pointed at a project with rows it found Repositories
+405px wide at 390px and thirteen styles under the contrast floor, all fixed
+and re-measured to 22 pages, 0 too wide, 0 contrast failures, 0 barriers.
+Still to do: re-read every number this product states about itself and check
+each one against a measurement, the way the two timing promises were checked
+on 29 November. The homepage timing and the /privacy retention window are
+done; the pricing figures and the MCP transcript on the homepage are not.
 
 ## The rule this audit was written under
 

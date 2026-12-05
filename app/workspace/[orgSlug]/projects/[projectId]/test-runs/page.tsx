@@ -19,7 +19,7 @@ const statusStyle = {
   PASSED: "bg-emerald-50 text-emerald-700",
   FAILED: "bg-red-50 text-red-700",
   BLOCKED: "bg-amber-50 text-amber-800",
-  CANCELED: "bg-slate-100 text-slate-500",
+  CANCELED: "bg-slate-100 text-slate-600",
 } as const;
 
 export default async function TestRunsPage({
@@ -87,7 +87,7 @@ export default async function TestRunsPage({
                     <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle[run.status]}`}>{run.status.replace("_", " ")}</span>
                   </div>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-400">
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
                   <span>{run.mode.replaceAll("_", " ")}</span><span>{run.environment}</span>
                   <span>{run.browser}</span><span>{run._count.attempts} attempts</span>
                   <span>Updated <LocalTime value={run.updatedAt} /></span>

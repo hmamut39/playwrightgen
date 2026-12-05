@@ -15,7 +15,7 @@ const statusStyle = {
   DRAFT: "bg-slate-100 text-slate-700",
   IN_REVIEW: "bg-amber-50 text-amber-800",
   APPROVED: "bg-emerald-50 text-emerald-700",
-  ARCHIVED: "bg-slate-100 text-slate-500",
+  ARCHIVED: "bg-slate-100 text-slate-600",
 } as const;
 
 export default async function TestCasesPage({

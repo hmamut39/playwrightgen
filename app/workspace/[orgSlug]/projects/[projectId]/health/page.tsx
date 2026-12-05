@@ -37,7 +37,7 @@ function Card({ href, title, children }: { href: string; title: string; children
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">{title}</h2>
-        <span aria-hidden className="text-slate-400">&rarr;</span>
+        <span aria-hidden className="text-slate-500">&rarr;</span>
       </div>
       <div className="mt-2 text-sm leading-6 text-slate-700">{children}</div>
     </Link>

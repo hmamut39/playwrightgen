@@ -401,11 +401,11 @@ export default async function ProjectOverviewPage({
 
       <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <dl className="grid gap-6 sm:grid-cols-2">
-          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Status</dt><dd className="mt-2 text-sm font-medium">{humanLabel(project.status)}</dd></div>
-          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Your role</dt><dd className="mt-2 text-sm font-medium">{humanLabel(overview.role)}</dd></div>
-          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Creator</dt><dd className="mt-2 text-sm font-medium">{personName(project.createdBy.displayName)}</dd></div>
-          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Created</dt><dd className="mt-2 text-sm"><LocalTime value={project.createdAt} /></dd></div>
-          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Updated</dt><dd className="mt-2 text-sm"><LocalTime value={project.updatedAt} /></dd></div>
+          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Status</dt><dd className="mt-2 text-sm font-medium">{humanLabel(project.status)}</dd></div>
+          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Your role</dt><dd className="mt-2 text-sm font-medium">{humanLabel(overview.role)}</dd></div>
+          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Creator</dt><dd className="mt-2 text-sm font-medium">{personName(project.createdBy.displayName)}</dd></div>
+          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Created</dt><dd className="mt-2 text-sm"><LocalTime value={project.createdAt} /></dd></div>
+          <div><dt className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Updated</dt><dd className="mt-2 text-sm"><LocalTime value={project.updatedAt} /></dd></div>
         </dl>
         <div className="mt-8 border-t border-slate-200 pt-6">
           <h2 className="text-sm font-semibold">Description</h2>

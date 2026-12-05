@@ -16,7 +16,7 @@ const statusStyle = {
   DRAFT: "bg-slate-100 text-slate-700",
   IN_REVIEW: "bg-amber-50 text-amber-800",
   APPROVED: "bg-emerald-50 text-emerald-700",
-  ARCHIVED: "bg-slate-100 text-slate-500",
+  ARCHIVED: "bg-slate-100 text-slate-600",
 } as const;
 
 export default async function ProjectRequirementsPage({
@@ -125,14 +125,14 @@ export default async function ProjectRequirementsPage({
                         );
                       }
                       return (
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
                           No tests
                         </span>
                       );
                     })()}
                   </div>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-400">
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
                   <span>Version {requirement.currentVersionNumber}</span>
                   <span>{personName(requirement.owner.displayName)}</span>
                   <span>Updated <LocalTime value={requirement.updatedAt} /></span>

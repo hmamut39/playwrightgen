@@ -179,7 +179,7 @@ export default async function NewTestRunPage({
             <label className="block text-sm font-medium">Browser<select name="browser" defaultValue="CHROMIUM" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none transition focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-500/60"><option value="CHROMIUM">Chrome / Edge (Chromium)</option><option value="FIREFOX">Firefox</option><option value="WEBKIT">Safari (WebKit)</option><option value="NONE">No browser</option></select></label>
           </div>
           <p className="text-xs text-slate-500">Use &ldquo;Manual&rdquo; for a test you clicked through yourself. API tests do not use a browser, so the browser choice is ignored for them.</p>
-          <label className="block text-sm font-medium">Address you tested <span className="font-normal text-slate-400">(optional)</span>
+          <label className="block text-sm font-medium">Address you tested <span className="font-normal text-slate-500">(optional)</span>
             <input name="baseUrl" type="url" placeholder="https://staging.example.com" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none transition focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-500/60" />
           </label>
           <button className="rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white">Create run</button>

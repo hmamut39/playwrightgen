@@ -120,7 +120,7 @@ export function SearchablePicker({
                   <span className="min-w-0">
                     {option.label}
                     {option.hint ? (
-                      <span className="ml-2 text-xs text-slate-400">{option.hint}</span>
+                      <span className="ml-2 text-xs text-slate-500">{option.hint}</span>
                     ) : null}
                   </span>
                 </label>
@@ -130,7 +130,7 @@ export function SearchablePicker({
         </ul>
       )}
 
-      <p className="text-xs leading-5 text-slate-400" aria-live="polite">
+      <p className="text-xs leading-5 text-slate-500" aria-live="polite">
         {failed
           ? "That search could not be run. These are the results from before it."
           : pending
