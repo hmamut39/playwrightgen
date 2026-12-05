@@ -205,10 +205,27 @@ own subject by luck and walking a project with no rows, so it reported
 seventeen clean pages. Pointed at a project with rows it found Repositories
 405px wide at 390px and thirteen styles under the contrast floor, all fixed
 and re-measured to 22 pages, 0 too wide, 0 contrast failures, 0 barriers.
-Still to do: re-read every number this product states about itself and check
-each one against a measurement, the way the two timing promises were checked
-on 29 November. The homepage timing and the /privacy retention window are
-done; the pricing figures and the MCP transcript on the homepage are not.
+The numbers are done too, **2026-12-05**, every public
+surface checked against the code or a live reading rather than re-read: the
+homepage timing (measured 21 November), /privacy's 180 days, $19 and the Team
+plan's 60 AI operations a day, the free tools' 5 a day, "unlimited projects
+and workspace members" (no cap exists), the homepage MCP transcript's shape,
+/about's OWASP edition and dates (derived from constants, both correct), and
+/proof/example's live counts. /terms states no numbers. /badge answering 404
+is correct -- it is `[token]`-only and never was a page.
+
+One was wrong and is now tested: /mcp told visitors "Sixteen tools" and named
+a protocol revision range, both written by hand and unguarded, while the
+existing test covered only the README. Sixteen was right on the day.
+
+One is not a number and is the more serious finding: **/proof/example, the
+evidence page a stranger lands on, has no approved requirement.** It carries
+one approved test, passing, under the heading "Approved tests not linked to a
+requirement", and says twice that nothing on it states what the product was
+agreed to do. The page is honest, and what it is honest about is the product's
+central claim -- requirement, approved test, evidence -- demonstrated with its
+first link missing. Closing it means writing to the demo project in
+production, so it waits on the owner.
 
 ## The rule this audit was written under
 

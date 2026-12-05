@@ -32,6 +32,37 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### Every number this product states about itself, checked
+
+- **All of it, against the code or a live reading** (2026-12-05): the homepage
+  timing (measured 21 November), /privacy's 180 days, $19 and the Team plan's
+  60 AI operations a day, the free tools' 5 a day, "unlimited projects and
+  workspace members" -- no cap exists in the code -- the homepage MCP
+  transcript's shape against what `get_test_case` really returns, /about's
+  OWASP edition and dates, and /proof/example's live counts. /terms states no
+  numbers. /badge answering 404 is correct: it is `[token]`-only and never was
+  a page.
+
+  One was unguarded: /mcp told visitors "Sixteen tools" and named a protocol
+  revision range, both hand-written, while the only test covering that claim
+  read the README -- which almost nobody opens. Sixteen was right on the day,
+  which is how a number stays wrong for months after the seventeenth tool
+  lands. Both are tested now, against the server's own tool list and
+  `ALL_PROTOCOL_VERSIONS`, and the page may not name a revision the server
+  will not negotiate.
+
+### Still open, and the owner's to close
+
+- **/proof/example has no approved requirement** (found 2026-12-05): the
+  evidence page a stranger lands on carries one approved test, passing, under
+  the heading "Approved tests not linked to a requirement", and says twice
+  that nothing on it states what the product was agreed to do. The page is
+  honest and what it is honest about is the central claim -- requirement,
+  approved test, evidence -- shown with its first link missing. Closing it
+  means approving a requirement in the demo project and linking it to the test
+  that already exists, which is a write to production data.
+
+
 ### The phone sweep was passing because it could not see anything
 
 - **It walked an empty project and reported seventeen clean pages**
