@@ -109,13 +109,39 @@ export function buildFailureEvidence(input: {
   };
 }
 
+/**
+ * The analyses of one run, each carrying whether a person asked for it.
+ *
+ * `requestedBy` is read from the activity trail rather than the analysis row,
+ * because that is where the answer lives: `FailureAnalysis` has no source
+ * column, and `FAILURE_ANALYSIS_COMPLETED` does.
+ *
+ * It is here because leaving it out misrepresented the record on the one page
+ * a reviewer reads. An analysis that CI triggered is created with
+ * `createdByUserId` set to whoever connected the repository -- that is how
+ * `resolveAutomationActor` names a delivery, deliberately -- and the run page
+ * printed that name beside the model and the time, with nothing to say the
+ * analysis had been automatic. So it read as though that person had sat down
+ * and asked for it. They had not; they connected a repository once, possibly
+ * months earlier.
+ *
+ * The trail itself was always right: `analyzeReportedFailures` records
+ * `source: "SYSTEM"` and its own comment says why -- "an audit trail that
+ * credits people with actions they did not take is worthless". The intent was
+ * honoured in the database and defeated in the markup, which is the failure
+ * mode a service-level test cannot see.
+ *
+ * `null` when no completed activity exists -- a failed analysis writes none --
+ * and the page then falls back to what it showed before rather than guessing.
+ */
 export async function listFailureAnalyses(
   input: { orgSlug?: string; projectId: string; testRunId: string },
   dependencies?: Dependencies,
 ) {
   const testRunId = parseUuid(input.testRunId);
   const { workspace, projectId } = await context(input, "failure:read", dependencies);
-  return client(dependencies).failureAnalysis.findMany({
+  const prisma = client(dependencies);
+  const analyses = await prisma.failureAnalysis.findMany({
     where: { organizationId: workspace.organization.id, projectId, testRunId },
     include: {
       createdBy: { select: { displayName: true } },
@@ -127,6 +153,25 @@ export async function listFailureAnalyses(
     },
     orderBy: { startedAt: "desc" },
   });
+
+  if (analyses.length === 0) return [];
+
+  const completions = await prisma.activity.findMany({
+    where: {
+      organizationId: workspace.organization.id,
+      projectId,
+      action: "FAILURE_ANALYSIS_COMPLETED",
+      targetType: "FAILURE_ANALYSIS",
+      targetId: { in: analyses.map((analysis) => analysis.id) },
+    },
+    select: { targetId: true, source: true },
+  });
+  const requestedBy = new Map(completions.map((row) => [row.targetId, row.source]));
+
+  return analyses.map((analysis) => ({
+    ...analysis,
+    requestedBy: requestedBy.get(analysis.id) ?? null,
+  }));
 }
 
 /**

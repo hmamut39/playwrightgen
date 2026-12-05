@@ -32,6 +32,33 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### An automatic analysis was credited to a person
+
+- **The record said SYSTEM; the page said their name** (2026-12-05): a failure
+  analysis triggered by CI is created with `createdByUserId` set to whoever
+  connected the repository -- deliberate, and the only person the ingest knows.
+  The run page printed that name beside the model and the time with nothing to
+  say it had been automatic, so it read as though they had asked for it. They
+  had connected a repository once, possibly months before.
+
+  The product already held the opposite opinion in writing:
+  `analyzeReportedFailures` records `source: "SYSTEM"` and its comment says
+  "an audit trail that credits people with actions they did not take is
+  worthless". The intent was honoured in the database and defeated in the
+  markup -- which is the failure mode no service-level test can see, and the
+  whole argument for walking the surface rather than the service.
+
+  `listFailureAnalyses` carries `requestedBy` out of the activity trail now
+  (`FailureAnalysis` has no source column), and the page says "run
+  automatically when CI reported this failure". Two integration tests pin both
+  halves and fail if the field stops being carried.
+
+  Still unwalked in a browser: reaching that page needs a model call, so the
+  Failure Intelligence walk belongs in the nightly `@spends` group. That is the
+  next piece, and until it exists the wording itself is covered only by
+  typecheck.
+
+
 ### The pricing page oversold one feature
 
 - **"Automatic failure analysis on every failed run" was not true**

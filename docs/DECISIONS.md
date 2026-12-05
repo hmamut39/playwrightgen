@@ -1293,3 +1293,42 @@ not something to approximate in the meantime.
 
 Failure Intelligence is walkable by contrast, but it calls a model, so it
 belongs in the `@spends` group that runs nightly rather than on every push.
+
+## 065 — The record said SYSTEM and the page said a person's name
+
+**Decision:** `listFailureAnalyses` now carries `requestedBy`, read from the
+`FAILURE_ANALYSIS_COMPLETED` activity, and the run page shows "run
+automatically when CI reported this failure" instead of a name when it is
+`SYSTEM`. `createdByUserId` is unchanged, because the record still has to name
+somebody for the analysis to be auditable at all.
+
+**Reason:** An analysis triggered by a CI delivery is created with
+`createdByUserId` set to whoever connected the repository. That is deliberate
+and correct -- `resolveAutomationActor` picks them precisely because they are
+the only person the ingest knows, and connecting a pipeline is a deliberate
+act. But the run page printed that name beside the model and the timestamp
+with nothing to say the analysis had been automatic, so it read as though that
+person had sat down and asked for it. They had not; they connected a
+repository once, possibly months earlier.
+
+The product already holds the opposite opinion in writing.
+`analyzeReportedFailures` records `source: "SYSTEM"` and its comment says why:
+"Recorded as the system, never as the person who connected the repository.
+They did not ask for this analysis, and an audit trail that credits people
+with actions they did not take is worthless." The intent was honoured in the
+database and defeated in the markup.
+
+That is the failure mode no service-level test can see, and it is the whole
+argument for walking the surface: `FailureAnalysis` has no source column, so
+the answer lives in the activity trail, and a page that never asked for it
+could not be wrong in any test of the service.
+
+`null` when no completed activity exists -- a failed analysis writes none --
+and the page then falls back to what it showed before rather than guessing.
+
+Found on 2026-12-05 while reading the automatic-analysis path to decide what
+to walk next. Not yet verified in a browser: the integration tests pin what
+the service hands the page, and the wording the page renders from it is still
+unwalked, because reaching that page needs a model call. The Failure
+Intelligence walk belongs in the nightly `@spends` group and is the next
+piece.

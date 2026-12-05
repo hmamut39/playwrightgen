@@ -9,6 +9,7 @@ import type {
 } from "@/lib/ai/failure-analysis";
 import { approveTestCase, createTestCase, submitTestCaseForReview } from "@/lib/services/test-cases";
 import {
+  analyzeAttempt,
   listFailureAnalyses,
   resolveFailureFinding,
   runFailureAnalysis,
@@ -253,5 +254,63 @@ describe("tenant-safe Failure Intelligence", () => {
     expect(await listFailureAnalyses({
       projectId: second.project.id, testRunId: run.id,
     }, deps(second))).toEqual([]);
+  });
+
+  /*
+   * Who the page is allowed to say asked for an analysis.
+   *
+   * A CI-triggered analysis is created with `createdByUserId` set to whoever
+   * connected the repository -- that is how `resolveAutomationActor` names a
+   * delivery, deliberately, and it is the only person the ingest knows. The
+   * run page printed that name beside the model and the time with nothing to
+   * say the analysis was automatic, so it read as though they had sat down and
+   * asked for it. They had not; they connected a repository once, possibly
+   * months before.
+   *
+   * The trail was always right -- `analyzeReportedFailures` records
+   * `source: "SYSTEM"` and its own comment says why -- so this is the failure
+   * mode a service-level test could not see: the intent honoured in the
+   * database and defeated in the markup. `listFailureAnalyses` carries the
+   * answer out now, and these two pin both halves of it.
+   */
+  it("says a CI-triggered analysis was automatic, not that a person asked", async () => {
+    const space = await workspace();
+    const { run, attempt } = await failedAttempt(space);
+    await analyzeAttempt(
+      {
+        organizationId: space.organization.id,
+        projectId: space.project.id,
+        // The repository connector, exactly as the ingest resolves them.
+        actorUserId: space.owner.id,
+        source: "SYSTEM",
+      },
+      { testRunId: run.id, testRunAttemptId: attempt.id },
+      deps(space, space.owner, async () => validResult()),
+    );
+
+    const [analysis] = await listFailureAnalyses(
+      { projectId: space.project.id, testRunId: run.id },
+      deps(space),
+    );
+
+    expect(analysis.requestedBy).toBe("SYSTEM");
+    // And still attributed in the record, which is what makes it auditable.
+    expect(analysis.createdByUserId).toBe(space.owner.id);
+  });
+
+  it("still names the person who pressed the button", async () => {
+    const space = await workspace();
+    const { run, attempt } = await failedAttempt(space);
+    await runFailureAnalysis(
+      { projectId: space.project.id, testRunId: run.id, testRunAttemptId: attempt.id },
+      deps(space, space.owner, async () => validResult()),
+    );
+
+    const [analysis] = await listFailureAnalyses(
+      { projectId: space.project.id, testRunId: run.id },
+      deps(space),
+    );
+
+    expect(analysis.requestedBy).toBe("USER");
   });
 });
