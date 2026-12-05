@@ -161,6 +161,10 @@ names what proved it and when, and a gate with no evidence says so.
 - No external security audit.
 - `/api/debug` and `/api/check-pro` are quarantined legacy routes. They are
   inert and classified, but the names alone will stop a security reviewer.
+  **Done 2026-12-05: both deleted.** The description above was also partly
+  wrong, which is worth leaving visible -- `/api/check-pro` was not inert. It
+  was live, tenant-scoped code hitting the database on every call, with no
+  caller anywhere. Uncalled is not the same as inert.
 
 ## The plan for the month
 
@@ -194,7 +198,7 @@ Safari. The two auth pages are held back deliberately and the reason is
 recorded. Still to do: retire
 or rename the quarantined legacy routes -- nothing in the product calls
 either, `/api/debug` answers 410 and its only mention is a red-team fixture,
-and `/api/check-pro` has no caller at all. Then re-run the full layout and
+and `/api/check-pro` has no caller at all. **Done 2026-12-05.** Then re-run the full layout and
 public-surface sweeps, and re-read every number this product states about
 itself and check each one against a measurement, the way the two timing
 promises were checked on 29 November.

@@ -21,9 +21,16 @@ does not authorize a Production release.
   an `x-request-id` response header. Operational logs contain only allowlisted
   fields: surface, safe outcome code, duration, token counts, and provider
   request ID.
-- Superseded AI routes are quarantined with `410 Gone` by default. They remain
-  present during migration but cannot execute provider calls or the legacy URL
-  fetch path unless `ENABLE_LEGACY_AI_ROUTES=true` is deliberately configured.
+- Superseded AI routes answer `410 Gone` and name their replacement. Since
+  5 December 2026 that is all they do: the 1,402 lines of provider calls and
+  legacy URL fetching behind the old quarantine check were deleted, and the
+  `ENABLE_LEGACY_AI_ROUTES` escape hatch with them. It was available for the
+  whole migration and never used, and what it had become was one environment
+  variable able to hand five unmaintained endpoints full OpenAI access. There
+  is nothing left for it to re-enable, and a test asserts no code reads it.
+- `/api/debug` and `/api/check-pro` were removed outright. Nothing called
+  either, and the first of those names is what a security reviewer notices
+  first in this repository.
 
 ## Environment controls
 
@@ -32,7 +39,6 @@ does not authorize a Production release.
 | `RATE_LIMIT_HASH_SECRET` | Dedicated HMAC key for public-client fingerprints. | Set to a unique high-entropy secret; never expose it to the browser or logs. |
 | `ORGANIZATION_AI_MINUTE_LIMIT` | Optional authenticated organization burst limit. | Keep bounded; default `4`. |
 | `ORGANIZATION_AI_DAILY_LIMIT` | Optional authenticated organization daily request budget. | Keep bounded; default `20` until plan-specific metering is approved. |
-| `ENABLE_LEGACY_AI_ROUTES` | Temporary migration escape hatch. | Leave absent. Production must not set this to `true`. |
 
 The public daily and burst limits are intentionally code-owned for the initial
 beta. Changing them is a reviewed code change. Paid plan expansion must derive

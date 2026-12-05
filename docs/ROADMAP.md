@@ -32,6 +32,43 @@ genuine `npm audit` failures, closed by the commit after each.
 
 ## Shipped (most recent first)
 
+### The code that was kept just in case
+
+- **1,449 lines nothing could call, and the flag that could wake them**
+  (2026-12-05): six API routes left over from the migration to the
+  project-aware product. Each checked `ENABLE_LEGACY_AI_ROUTES` and answered
+  410 unless it was set -- and behind that check sat live OpenAI code.
+  `/api/generate` was 608 lines of it: a complete second generation pipeline
+  with its own prompts, its own model choice and its own output parsing, never
+  exercised by a test and never updated when the real pipeline changed. Two
+  implementations of this product's core feature, one of which nobody was
+  watching.
+
+  The quarantine was the right call during the migration. What it had become
+  was one environment variable able to hand five unmaintained endpoints full
+  OpenAI access, in a product whose posture page tells visitors what its AI
+  surfaces are bounded by. It was available for the whole migration and never
+  once used, which is the evidence it had stopped being an escape hatch and
+  become an unlocked door nobody had checked in months. So the bodies are gone
+  and the flag with them, and a test asserts no code reads it.
+
+  Four paths still answer 410 and name their replacement, because that is a
+  better reply to a stale integration than the 404 a deleted route gives,
+  which says only that somebody typed something wrong. The test now also
+  checks each named replacement is a route file that exists -- a retirement
+  notice pointing at a second missing endpoint is worse than none.
+  `/api/debug` and `/api/check-pro` went entirely: nothing called either, and
+  the first of those names is what a security reviewer notices before anything
+  else in this repository.
+
+  One claim in the readiness ledger turned out to be wrong, which is the
+  argument for checking rather than trusting it. Both deleted routes were
+  recorded as "inert and classified". `/api/debug` was. `/api/check-pro` was
+  not -- it was live, correctly tenant-scoped code that queried the database
+  on every call, and it simply had no caller. Uncalled and inert are not the
+  same property, and writing down the safer one when the other is true is how
+  a readiness document quietly stops being load-bearing.
+
 ### What the browser may load, finally written down
 
 - **The policy enforced, except where being wrong is unrecoverable**

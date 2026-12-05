@@ -981,3 +981,50 @@ fix went back in.
 **Rollback:** revert this commit, or set `CSP_MODE=report-only` in the
 deployment. Either needs a build, because the mode is baked into
 `routes-manifest.json` at build time -- measured, not assumed.
+
+## 056 — The migration escape hatch was deleted, because it had stopped being one
+
+**Decision:** The five quarantined legacy AI routes lose their bodies.
+`/api/analyze`, `/api/explain`, `/api/generate` and `/api/intelligence` keep
+their paths and answer `410 Gone` naming their replacement, and nothing else.
+`/api/debug` and `/api/check-pro` are deleted outright. `ENABLE_LEGACY_AI_ROUTES`
+is retired, and a test asserts no code reads it.
+
+**Reason:** 1,449 lines across six route files that nothing in the product
+called. Measured, not estimated: `/api/generate` alone was 608 lines -- a
+complete second generation pipeline with its own prompts, its own model choice
+and its own output parsing, never exercised by a test and never updated when
+the real pipeline changed. `/api/debug` was 170 lines of failure debugging with
+its own IP-based daily limit, duplicating allowance logic the product now owns
+properly.
+
+The quarantine check was the right call during the migration. What it had
+become was different: one environment variable, `ENABLE_LEGACY_AI_ROUTES=true`,
+that would hand five unmaintained endpoints full OpenAI access, in a product
+whose own posture page tells visitors what its AI surfaces are bounded by. It
+was available for the entire migration and never once used, which is the
+evidence it was no longer an escape hatch -- it was an unlocked door nobody had
+checked in months.
+
+The paths still answer, deliberately. 410 with the replacement named is a
+better reply to a stale integration than the 404 a deleted route gives, which
+says only that somebody typed something wrong. The test now asserts each
+replacement is a route file that exists on disk, because a retirement notice
+pointing at a second missing endpoint is worse than none.
+
+Two of them went entirely rather than keeping a 410. Nothing calls either --
+`/api/debug`'s only mention in the repository is a string inside a red-team
+test fixture, which is test input and not a caller -- and `/api/debug` is the
+name a security reviewer notices before anything else here.
+
+One documented claim turned out to be wrong, and the correction is the reason
+to check rather than trust the ledger. `PRODUCTION_READINESS.md` described
+both deleted routes as "inert and classified". `/api/debug` was. `/api/check-pro`
+was not: it was live, correctly tenant-scoped code that queried the database on
+every call, and it simply had no caller. Being uncalled and being inert are not
+the same property, and writing down the safer of the two when the other is true
+is how a readiness document stops being load-bearing. It answered 400 rather
+than the 401 recorded earlier, too -- the earlier note had sent a request with
+a valid organization slug, mine sent an empty body, so schema validation
+answered first. Both are correct about different requests; only one was written
+down.

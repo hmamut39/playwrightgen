@@ -22,13 +22,9 @@ export type ApiRouteSecurityPolicy = {
 export const API_ROUTE_SECURITY_POLICY = {
   "analyze/route.ts": {
     boundary: "legacy-quarantined",
-    requiredMarker: "legacyAiRouteQuarantine",
+    requiredMarker: "legacyEndpointGone",
   },
   "billing-portal/route.ts": {
-    boundary: "authenticated-tenant",
-    requiredMarker: "requireWorkspaceContext",
-  },
-  "check-pro/route.ts": {
     boundary: "authenticated-tenant",
     requiredMarker: "requireWorkspaceContext",
   },
@@ -58,10 +54,6 @@ export const API_ROUTE_SECURITY_POLICY = {
     // Visitors: five a day by address. Team customers: their workspace's allowance.
     requiredMarker: "reserveFreeToolRun",
   },
-  "debug/route.ts": {
-    boundary: "legacy-quarantined",
-    requiredMarker: "legacyAiRouteQuarantine",
-  },
   "engineering-review/route.ts": {
     boundary: "bounded-public",
     // Visitors: five a day by address. Team customers: their workspace's allowance.
@@ -69,11 +61,11 @@ export const API_ROUTE_SECURITY_POLICY = {
   },
   "explain/route.ts": {
     boundary: "legacy-quarantined",
-    requiredMarker: "legacyAiRouteQuarantine",
+    requiredMarker: "legacyEndpointGone",
   },
   "generate/route.ts": {
     boundary: "legacy-quarantined",
-    requiredMarker: "legacyAiRouteQuarantine",
+    requiredMarker: "legacyEndpointGone",
   },
   "github/setup/callback/route.ts": {
     boundary: "authenticated-tenant",
@@ -89,7 +81,7 @@ export const API_ROUTE_SECURITY_POLICY = {
   },
   "intelligence/route.ts": {
     boundary: "legacy-quarantined",
-    requiredMarker: "legacyAiRouteQuarantine",
+    requiredMarker: "legacyEndpointGone",
   },
   "mcp/route.ts": {
     boundary: "personal-token",

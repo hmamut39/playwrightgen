@@ -25,7 +25,6 @@ import { validateServerClerkEnvironment } from "@/lib/env";
  */
 const JSON_ROUTES = [
   "/api/billing-portal",
-  "/api/check-pro",
   "/api/checkout",
   "/api/checkout-session",
   // Anyone may report what went wrong on a page, signed in or not. It reads
@@ -68,8 +67,7 @@ export const config = {
     "/workspace/:path*",
     "/api/github/setup/:path*",
     "/api/billing-portal",
-    "/api/check-pro",
-    "/api/checkout",
+      "/api/checkout",
     "/api/checkout-session",
     "/api/feedback",
     "/api/quick-generate",
